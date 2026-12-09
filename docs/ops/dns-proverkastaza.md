@@ -13,26 +13,28 @@ NS: `ns1.reg.ru` / `ns2.reg.ru` (как у старого домена).
 | A | `cabinet` | `91.229.11.147` |
 | A | `admin` | `91.229.11.147` |
 | A | `supabase` | `51.250.69.237` |
-| A | `supabase2` | `194.67.116.168` |
+| A | `supabase2` | `195.208.2.187` |
 
 ## Supabase (self-host)
 
 | Тип | Имя (хост) | Значение | Зачем |
 |-----|------------|----------|--------|
-| A | `supabase` | `51.250.69.237` | Яндекс `sfrfr-supabase-db-01` — DNS **сохранён**, не cutover |
-| A | `supabase2` | `194.67.116.168` | **рабочий** reg.ru после cutover SFRFR-73 (Caddy/LE) |
+| A | `supabase` | `51.250.69.237` | Яндекс `sfrfr-supabase-db-01` — **холодный резерв / DR**, не cutover |
+| A | `supabase2` | `195.208.2.187` | **рабочий** reg.ru DB-VPS (замена `194.67.116.168`, 2026-12-09) |
 
-### Как добавить (выберите один способ)
+### Как добавить / сменить IP (выберите один способ)
 
 **A. Панель reg.ru (вручную)**  
-DNS-зона `proverkastaza.ru` → A `supabase2` → `194.67.116.168` (рабочий).  
-A `supabase` → Яндекс IP не менять без отдельного решения.
+DNS-зона `proverkastaza.ru` → A `supabase2` → **`195.208.2.187`** (рабочий).  
+Старую A на `194.67.116.168` **удалить**, иначе будут два ответа.  
+A `supabase` → Яндекс IP **не менять** (резервная копия).
 
 **B. REG.API 2 (скрипт)**  
 1. В кабинете: API-пароль + allowlist IP.  
-2. `docs/ops/regru.env.example` → `secrets/regru.env` (`REGRU_SUBDOMAIN=supabase2`, `REGRU_IP=194.67.116.168`).  
+2. `docs/ops/regru.env.example` → `secrets/regru.env` (`REGRU_SUBDOMAIN=supabase2`, `REGRU_IP=195.208.2.187`).  
 3. `python scripts/regru_add_supabase_a.py`  
-4. `.\scripts\wait_supabase_dns_and_tls.ps1 -HostName supabase2.proverkastaza.ru -ExpectIp 194.67.116.168`
+4. Убедиться, что старая A `194.67…` снята в панели (скрипт только добавляет).  
+5. `.\scripts\wait_supabase_dns_and_tls.ps1 -HostName supabase2.proverkastaza.ru -ExpectIp 195.208.2.187`
 
 Проверка:
 
@@ -40,9 +42,9 @@ A `supabase` → Яндекс IP не менять без отдельного �
 nslookup supabase2.proverkastaza.ru 8.8.8.8
 ```
 
-Ожидание: `Address: 194.67.116.168`. Caddy на ВМ уже поднят; после DNS — Let's Encrypt.
+Ожидание: `Address: 195.208.2.187`. Caddy на ВМ уже поднят; после DNS — Let's Encrypt.
 
-Studio наружу не открываем: в Caddy Studio за basic_auth; Postgres `5433` только с App-VPS `91.229.11.147` (UFW + `DOCKER-USER`).
+Studio наружу не открываем: в Caddy Studio за basic_auth; Postgres `5433` только с App-VPS `195.208.119.183` (UFW; правило со старого `91.229.11.147` пока сохранено).
 
 ## Почта Яндекс 360 (MX + DKIM)
 
