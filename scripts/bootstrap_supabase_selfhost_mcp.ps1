@@ -6,8 +6,9 @@ $Root = Split-Path -Parent $PSScriptRoot
 $Out = Join-Path $Root "secrets\supabase-selfhost-mcp.env"
 
 # Канон SoT после SFRFR-73: supabase2 (reg.ru). YC — только через SFRFR_SUPABASE_SSH_HOST.
-$SshHost = if ($env:SFRFR_SUPABASE_SSH_HOST) { $env:SFRFR_SUPABASE_SSH_HOST } else { "194.67.116.168" }
-$defaultUser = if ($SshHost -eq "194.67.116.168") { "root" } else { "sfrfr" }
+# Канон SoT: supabase2 reg.ru 195.208.2.187 (root). YC db-01 — только DR.
+$SshHost = if ($env:SFRFR_SUPABASE_SSH_HOST) { $env:SFRFR_SUPABASE_SSH_HOST } else { "195.208.2.187" }
+$defaultUser = if ($SshHost -in @("195.208.2.187", "194.67.116.168")) { "root" } else { "sfrfr" }
 $SshUser = if ($env:SFRFR_SUPABASE_SSH_USER) { $env:SFRFR_SUPABASE_SSH_USER } else { $defaultUser }
 $SshTarget = "${SshUser}@${SshHost}"
 

@@ -1,31 +1,31 @@
 # Реестр инфраструктуры SFRFR
 
-> Статус: черновик, заполнен по фактам 2026-09-15. Production-контур подтвержден частично (см. «Требуют подтверждения»).
+> Статус: обновлено 2026-12-16 (App-VPS + supabase2 SoT). Исторические строки YC ниже — DR/архив.
 > Обновлять при смене провайдера, VM, IP, домена, доступа или deploy-процесса.
 > Не хранить здесь токены, пароли, приватные SSH-ключи, `.env` и connection strings.
 >
-> Источники: `[R]` — репозиторий (код/IaC/док); `[N]` — сетевая проверка 2026-09-15; `[P]` — панель провайдера (скриншоты пользователя); `[—]` — не подтверждено.
+> Источники: `[R]` — репозиторий; `[N]` — сетевая проверка; `[P]` — панель провайдера; `[—]` — не подтверждено.
 
 ## Production: подтвержденный контур
 
-Production SFRFR состоит из **двух VM**: приложение (reg.ru) и база данных (Yandex Cloud).
+Production SFRFR: **App-VPS (reg.ru)** + **DB SoT supabase2 (reg.ru)**. YC `supabase` — холодный резерв.
 
-### VM B — приложение (production, подтверждено)
+### VM B — приложение (production)
 
 | Поле | Значение | Как подтверждено | Проверено |
 |---|---|---|---|
-| Cloud provider | reg.ru Cloud | `[P]` панель reg.ru | 2026-09-15 |
+| Cloud provider | reg.ru Cloud | `[P]` / hostname `cv8444811` | 2026-12-16 |
 | Account | личный кабинет reg.ru | `[P]` | 2026-09-15 |
-| VM name / ID | «reg target» / `6047189` | `[P]` | 2026-09-15 |
-| Public IP | `91.229.11.147` | `[P]` + `[N]` DNS | 2026-09-15 |
-| Private IP | `192.168.0.231` | `[P]` | 2026-09-15 |
-| Region / DC | РФ, конкретная площадка — TBD | `[—]` | — |
-| OS / image | TBD (предположительно Ubuntu) | `[—]` вкладка «Информация» | — |
-| SSH user | `root`, порт 22 | `[R]` docs/ops/vps-ssh.md | 2026-09-15 |
-| DNS | `proverkastaza.ru`, `www`, алиасы `proverka-staza.ru`, `prostaz.ru` | `[N]` → `91.229.11.147` | 2026-09-15 |
-| API / cabinet domains | `api.` / `cabinet.` / `admin.`proverkastaza.ru | `[N]` → `91.229.11.147` | 2026-09-15 |
+| VM name / ID | `cv8444811.novalocal` (ранее «reg target» / `6047189`) | `[N]` SSH | 2026-12-16 |
+| Public IP | **`195.208.119.183`** (архив: `91.229.11.147`) | `[N]` DNS A `@`/`api` | 2026-12-16 |
+| Private IP | TBD на новой ВМ | `[—]` | — |
+| Region / DC | РФ | `[—]` | — |
+| OS / image | Ubuntu | `[N]` | 2026-12-16 |
+| SSH user | `root`, порт 22 | `[R]` docs/ops/vps-ssh.md | 2026-12-16 |
+| DNS | `proverkastaza.ru`, `www`, алиасы | `[N]` → `195.208.119.183` | 2026-12-16 |
+| API / cabinet domains | `api.` / `cabinet.` / `admin.`proverkastaza.ru | `[N]` → `195.208.119.183` | 2026-12-16 |
 | Сервисы | Apache vhosts (`docs/apache-vhost-*.conf`), каталоги `/var/www/proverkastaza*` | `[R]` + `[P]` скрин файлового менеджера | 2026-09-15 |
-| Database location | **Не на этой VM.** Клиент app-сервера ходит в БД по `DATABASE_URL`; фактический адресат — см. VM C, состояние требует подтверждения | `[R]` | — |
+| Database location | **Не на этой VM.** SoT — supabase2 `195.208.2.187` (`DATABASE_URL` / `SUPABASE_URL`) | `[N]` cutover 2026-12-16 | 2026-12-16 |
 | Deployment method | GitHub Actions `deploy-vps.yml` → SSH → `sudo bash /opt/sfrfr/scripts/vps_deploy.sh` (git fetch + reset --hard origin/main, venv reinstall, `systemctl restart sfrfr-api` + Next-кабинеты) | `[R]` | 2026-09-15 |
 | systemd units | `sfrfr-api`, `sfrfr-cabinet`, `sfrfr-admin`, `sfrfr-document-ingest`, `sfrfr-case-chat-outbox` | `[R]` scripts/vps_deploy.sh, vps_apply_supabase_yc_env.sh | 2026-09-15 |
 | Migration runner | Не здесь (на VM C) | `[R]` | 2026-09-15 |

@@ -1,8 +1,9 @@
 # MCP: self-host Supabase (YC) через DBHub + OpenSSH -L
 
-**Дата:** 2026-09-25 (обновлено после cutover на `sfrfr-supabase-db-01`)
-**Прод БД:** `supabase.proverkastaza.ru` / ВМ `51.250.69.237` (прямой Postgres **`:5433`**, снаружи закрыт UFW/SG)
-**Не путать с:** официальным `https://mcp.supabase.com/mcp?project_ref=…` — это только **Supabase Cloud** (legacy `frualvycousvvyjivybu`).
+**Дата:** 2026-12-16 (канон SoT — supabase2)
+**Прод БД (SoT):** `supabase2.proverkastaza.ru` / ВМ **`195.208.2.187`** (Postgres **`:5433`**, снаружи только App-VPS)
+**Холодный резерв:** `supabase.proverkastaza.ru` / YC (не для повседневной работы)
+**Не путать с:** официальным `https://mcp.supabase.com/mcp?project_ref=…` — это только **Supabase Cloud**.
 
 ## Почему не `@supabase/mcp-server-supabase`
 
@@ -12,7 +13,7 @@
 
 - AdGuard VPN: трафик Node/Go SSH идёт с IP VPN → SG `:22` его режет.
 - Исключение AdGuard для `ssh.exe` работает; для Cursor/node — нет.
-- Jump `root@91.229.11.147` с VPN тоже часто timeout.
+- Jump через App-VPS (`195.208.119.183`) с VPN тоже может timeout.
 
 Поэтому лаунчер поднимает **OpenSSH LocalForward** (`ssh.exe`), а DBHub ходит только на `127.0.0.1:15433`.
 
@@ -37,23 +38,25 @@ Cursor ──stdio──► mcp-supabase-selfhost.cmd
    (исключение AdGuard)         → 127.0.0.1:15433
           │
           ▼
-   sfrfr@51.250.69.237
-          │  LocalForward
+   root@195.208.2.187  (supabase2)
+          │  LocalForward → :5433
           ▼
-   127.0.0.1:5433  (supabase-db на ВМ)
+   Postgres на DB-VPS
 ```
 
 ## Установка на этой машине
 
 1. AdGuard VPN → исключения приложений → `C:\Windows\System32\OpenSSH\ssh.exe`.
-2. SG `:22` пускает ваш домашний IP `146.158.1.12` (запасной вход — jump через App-VPS `91.229.11.147`). Выходы VPN `185.77.216.x` / `37.120.217.114` удалены 2026-09-25/26 — см. `docs/history/2026-09-25-yc-sg-ssh-cleanup.md`.
+2. На DB-VPS `195.208.2.187` SSH с вашего ключа `root` (App-VPS `195.208.119.183` — для сайта/API).
 3. Bootstrap:
 
 ```powershell
+$env:SFRFR_SUPABASE_SSH_HOST='195.208.2.187'
+$env:SFRFR_SUPABASE_SSH_USER='root'
 .\scripts\bootstrap_supabase_selfhost_mcp.ps1
 ```
 
-4. В `%USERPROFILE%\.cursor\mcp.json` уже должен быть сервер `supabase-selfhost` → этот `.cmd`.
+4. В `%USERPROFILE%\.cursor\mcp.json` сервер `supabase-selfhost` → этот `.cmd`.
 5. Cursor → Settings → MCP → **Reload**.
 6. Smoke: «покажи имена таблиц в public (лимит 20)».
 
@@ -61,10 +64,9 @@ Cursor ──stdio──► mcp-supabase-selfhost.cmd
 
 ## Локальный `DATABASE_URL` / dbt через туннель 15433
 
-- В корневом `.env`: `DATABASE_URL=postgresql+psycopg://postgres:…@127.0.0.1:15433/postgres?sslmode=disable` (пароль — из `secrets/supabase-selfhost-mcp.env`), `DBT_HOST=127.0.0.1`, `DBT_PORT=15433`, `DBT_SSLMODE=disable`; роль dbt — `analytics_transformer`.
-- Туннель: `ssh.exe -N -o ExitOnForwardFailure=yes -L 127.0.0.1:15433:127.0.0.1:5433 sfrfr@51.250.69.237` (если порт уже слушает MCP — второй не нужен).
-- Если `:22` не пускает текущий IP — тот же туннель с `-J sfrfr-vps` (правило SG «Admin SSH via app-VPS fallback»; бывает timeout — повторить).
-- Проверка 2026-09-28: `select 1` OK, в `public` 32 таблицы.
+- В корневом `.env`: `SUPABASE_URL=https://supabase2.proverkastaza.ru`, `DATABASE_URL=…@127.0.0.1:15433/…` (пароль — из `secrets/supabase-selfhost-mcp.env`), `DBT_HOST=127.0.0.1`, `DBT_PORT=15433`, `DBT_SSLMODE=disable`.
+- Туннель: `ssh.exe -N -o ExitOnForwardFailure=yes -L 127.0.0.1:15433:127.0.0.1:5433 root@195.208.2.187` (если порт уже слушает MCP — второй не нужен).
+- Проверка 2026-12-16: App cutover на supabase2; локальный `.env` на те же ключи.
 
 ## Ошибки
 
