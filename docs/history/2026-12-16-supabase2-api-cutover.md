@@ -32,6 +32,25 @@
 - GitHub Secret `VPS_HOST` → `195.208.119.183`.
 - Доки: `dns-proverkastaza.md`, `vps-ssh.md`, `deploy-vps.md`, inventory, MCP.
 
+## Позже: staff email OTP (admin/cabinet)
+
+Симптом: precheck `staff/email-otp/request` = allowed, письма нет.
+
+Причины:
+1. `apps/admin/.env` и `apps/cabinet/.env` ещё указывали на
+   `https://supabase.proverkastaza.ru` (YC, timeout). OTP из браузера
+   не доходил до supabase2.
+2. После переключения URL хук вызывался, но Postbox отвечал **403 Forbidden**
+   (~5 с) → GoTrue `hook_timeout`; `send_mail` не падал на Workspace SMTP.
+
+Сделано на App-VPS (без git-секретов):
+- `NEXT_PUBLIC_SUPABASE_URL=https://supabase2.proverkastaza.ru` в admin/cabinet
+  `.env` → `npm run build` → restart `sfrfr-admin` / `sfrfr-cabinet`.
+- `YANDEX_POSTBOX_ENABLED=false` → отправка Auth-писем через Workspace SMTP
+  (~0.4 с).
+- Smoke: `/auth/v1/otp` 200, GoTrue `Hook ran successfully`, API `smtp_ok`.
+
 ## Не трогали
 
 - DNS `supabase.proverkastaza.ru` (YC холодный резерв)
+- Ключи Postbox (403 — разбирать отдельно; пока SMTP)
