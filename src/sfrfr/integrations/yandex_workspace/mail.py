@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import logging
 import re
 import smtplib
 import ssl
@@ -12,6 +13,12 @@ from typing import Any
 
 from sfrfr.core.config import get_settings
 from sfrfr.integrations.yandex_workspace.oauth import token_available, workspace_email
+
+logger = logging.getLogger(__name__)
+
+# GoTrue Send Email Hook ждёт ответ ≤5 с: Postbox должен быстро отвалиться,
+# чтобы успел fallback на SMTP (~0.4 с).
+_POSTBOX_TIMEOUT_SEC = 2.5
 
 
 def _xoauth2_plain(user: str, access_token: str) -> str:
@@ -66,6 +73,90 @@ _TEMPLATES: dict[str, tuple[str, str]] = {
 }
 
 
+def _send_via_smtp(
+    *,
+    to: str,
+    subject: str,
+    body: str,
+    html: str,
+    from_name: str,
+    template: str,
+    attachments: list[tuple[str, bytes, str]] | None = None,
+) -> dict[str, Any]:
+    """Workspace SMTP (XOAUTH2). Вызывается напрямую или как fallback после Postbox."""
+    settings = get_settings()
+    if not settings.yandex_mail_enabled:
+        return {"ok": False, "skipped": True, "reason": "YANDEX_MAIL_ENABLED=false"}
+    if not token_available():
+        return {"ok": False, "skipped": True, "reason": "no YANDEX_OAUTH_ACCESS_TOKEN"}
+
+    to_addr = (to or "").strip()
+    display = (from_name or "").strip() or "Проверка стажа"
+    files = list(attachments or [])
+    from_addr = workspace_email()
+    from_header = formataddr((display, from_addr))
+    token = (settings.yandex_oauth_access_token or "").strip()
+
+    msg = EmailMessage()
+    msg["From"] = from_header
+    msg["To"] = to_addr
+    msg["Subject"] = subject
+    message_id = make_msgid(domain="proverkastaza.ru")
+    msg["Message-ID"] = message_id
+    msg.set_content(body)
+    if html:
+        msg.add_alternative(html, subtype="html")
+    for fname, data, mime in files:
+        maintype, _, subtype = mime.partition("/")
+        if not subtype:
+            maintype, subtype = "application", "octet-stream"
+        msg.add_attachment(
+            data,
+            maintype=maintype,
+            subtype=subtype,
+            filename=fname,
+        )
+
+    try:
+        context = ssl.create_default_context()
+        with smtplib.SMTP_SSL("smtp.yandex.ru", 465, context=context, timeout=30) as smtp:
+            smtp.ehlo()
+            smtp.auth("XOAUTH2", lambda _challenge=None: _xoauth2_plain(from_addr, token))
+            smtp.send_message(msg)
+        return {
+            "ok": True,
+            "to": to_addr,
+            "from": from_header,
+            "template": template,
+            "subject": subject,
+            "message_id": message_id.strip("<>"),
+            "provider": "yandex_smtp",
+            "attachments": [n for n, _, _ in files],
+        }
+    except smtplib.SMTPAuthenticationError as exc:
+        detail = (
+            exc.smtp_error.decode("utf-8", errors="replace")
+            if isinstance(exc.smtp_error, bytes)
+            else str(exc.smtp_error)
+        )[:300]
+        hint = None
+        low = detail.lower()
+        if "access rights" in low or "прав" in low:
+            hint = (
+                "Включите в настройках Яндекс Почты: «Почтовые клиенты» → IMAP "
+                "и «Пароли приложений и OAuth-токены»; в OAuth-приложении — scope mail:smtp"
+            )
+        return {
+            "ok": False,
+            "error": "smtp_auth_failed",
+            "smtp_code": exc.smtp_code,
+            "detail": detail,
+            "hint": hint,
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:200]}
+
+
 def send_mail(
     *,
     to: str,
@@ -80,7 +171,7 @@ def send_mail(
 ) -> dict[str, Any]:
     """Отправить письмо. Без СНИЛС/OCR/signed Storage URL в шаблонах.
 
-    Канал: Yandex Cloud Postbox (если включён и настроен) → иначе Workspace SMTP.
+    Канал: Yandex Cloud Postbox (если включён) → при ошибке Workspace SMTP.
     Вложения (``attachments``: имя, байты, mime) — только через SMTP; Postbox
     с вложениями не имитируем.
     """
@@ -117,80 +208,21 @@ def send_mail(
             html=html_body or None,
             from_name=display,
             track_links=track_links,
+            timeout_sec=_POSTBOX_TIMEOUT_SEC,
         )
         if result.get("ok"):
-            result = {**result, "template": tpl_key}
-        return result
-    if postbox_configured() and files:
-        # Не притворяемся, что Postbox отправил DOCX.
-        pass
-
-    if not settings.yandex_mail_enabled:
-        return {"ok": False, "skipped": True, "reason": "YANDEX_MAIL_ENABLED=false"}
-    if not token_available():
-        return {"ok": False, "skipped": True, "reason": "no YANDEX_OAUTH_ACCESS_TOKEN"}
-
-    from_addr = workspace_email()
-    from_header = formataddr((display, from_addr))
-    token = (settings.yandex_oauth_access_token or "").strip()
-
-    msg = EmailMessage()
-    msg["From"] = from_header
-    msg["To"] = to_addr
-    msg["Subject"] = final_subject
-    # Стабильный Message-ID для сопоставления с webhook (если провайдер его сохранит)
-    message_id = make_msgid(domain="proverkastaza.ru")
-    msg["Message-ID"] = message_id
-    msg.set_content(final_body)
-    if html_body:
-        msg.add_alternative(html_body, subtype="html")
-    for fname, data, mime in files:
-        maintype, _, subtype = mime.partition("/")
-        if not subtype:
-            maintype, subtype = "application", "octet-stream"
-        msg.add_attachment(
-            data,
-            maintype=maintype,
-            subtype=subtype,
-            filename=fname,
+            return {**result, "template": tpl_key}
+        logger.warning(
+            "postbox send failed, falling back to smtp: %s",
+            str(result.get("error") or result.get("reason") or "send_failed")[:120],
         )
 
-    try:
-        context = ssl.create_default_context()
-        with smtplib.SMTP_SSL("smtp.yandex.ru", 465, context=context, timeout=30) as smtp:
-            smtp.ehlo()
-            # smtplib.auth сам base64-кодирует ответ authobject
-            smtp.auth("XOAUTH2", lambda _challenge=None: _xoauth2_plain(from_addr, token))
-            smtp.send_message(msg)
-        return {
-            "ok": True,
-            "to": to_addr,
-            "from": from_header,
-            "template": tpl_key,
-            "subject": final_subject,
-            "message_id": message_id.strip("<>"),
-            "provider": "yandex_smtp",
-            "attachments": [n for n, _, _ in files],
-        }
-    except smtplib.SMTPAuthenticationError as exc:
-        detail = (
-            exc.smtp_error.decode("utf-8", errors="replace")
-            if isinstance(exc.smtp_error, bytes)
-            else str(exc.smtp_error)
-        )[:300]
-        hint = None
-        low = detail.lower()
-        if "access rights" in low or "прав" in low:
-            hint = (
-                "Включите в настройках Яндекс Почты: «Почтовые клиенты» → IMAP "
-                "и «Пароли приложений и OAuth-токены»; в OAuth-приложении — scope mail:smtp"
-            )
-        return {
-            "ok": False,
-            "error": "smtp_auth_failed",
-            "smtp_code": exc.smtp_code,
-            "detail": detail,
-            "hint": hint,
-        }
-    except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:200]}
+    return _send_via_smtp(
+        to=to_addr,
+        subject=final_subject,
+        body=final_body,
+        html=html_body,
+        from_name=display,
+        template=tpl_key,
+        attachments=files,
+    )
