@@ -50,7 +50,17 @@
   (~0.4 с).
 - Smoke: `/auth/v1/otp` 200, GoTrue `Hook ran successfully`, API `smtp_ok`.
 
+## Postbox 403 (разбор)
+
+- GET `/v2/email/identities` и configuration-sets — **200** (домен
+  `proverkastaza.ru`, `SendingEnabled=true`, `VerificationStatus=SUCCESS`).
+- POST `/v2/email/outbound-emails` — **403 Forbidden** (plain text).
+- Вывод: у static key SA нет роли **`postbox.sender`** (viewer/list есть,
+  send — нет). Чинится в YC: роль `postbox.sender` на SA ключа в том же folder,
+  что и адрес Postbox.
+- В коде: `send_mail` при ошибке Postbox → fallback Workspace SMTP; таймаут
+  Postbox 2.5 с (лимит хука GoTrue 5 с).
+
 ## Не трогали
 
 - DNS `supabase.proverkastaza.ru` (YC холодный резерв)
-- Ключи Postbox (403 — разбирать отдельно; пока SMTP)
