@@ -145,7 +145,7 @@ def run_ensure_site() -> str:
 
 
 def run_vps_ssh() -> str:
-    host = __import__("os").environ.get("VPS_HOST", "91.229.11.147")
+    host = __import__("os").environ.get("VPS_HOST", "195.208.119.183")
     user = __import__("os").environ.get("VPS_USER", "root")
     key = __import__("os").environ.get("VPS_SSH_KEY_PATH", "")
     port = __import__("os").environ.get("VPS_PORT", "22")

@@ -4,8 +4,8 @@ SSH с ПК владельца: `ssh sfrfr-vps` — см. [ops/vps-ssh.md](ops/v
 
 ## Домены (актуально)
 
-Основной: **proverkastaza.ru**. Алиасы с 301: `proverka-staza.ru`, `prostaz.ru` (и бывший apex через `OLD_ROOT` в cutover, если ещё в DNS).  
-DNS: [ops/dns-proverkastaza.md](ops/dns-proverkastaza.md). Cutover на VPS: `scripts/vps_cutover_proverkastaza.sh`.  
+Основной: **proverkastaza.ru**. Алиасы с 301: `proverka-staza.ru`, `prostaz.ru` (и бывший apex через `OLD_ROOT` в cutover, если ещё в DNS).
+DNS: [ops/dns-proverkastaza.md](ops/dns-proverkastaza.md). Cutover на VPS: `scripts/vps_cutover_proverkastaza.sh`.
 Папка WP на диске: `/var/www/proverkastaza` (имя каталога не меняли).
 
 ## Топология
@@ -105,16 +105,18 @@ Cursor hook: после `stop` агента вызывается `.cursor/hooks/
 
 ## 4. DNS (reg.ru)
 
-Домен: `proverkastaza.ru`. IP VPS: **`91.229.11.147`**.  
-Полная таблица (алиасы): [ops/dns-proverkastaza.md](ops/dns-proverkastaza.md).
+Домен: `proverkastaza.ru`. IP App-VPS: **`195.208.119.183`**.
+SoT БД: `supabase2.proverkastaza.ru` → **`195.208.2.187`**.
+Полная таблица: [ops/dns-proverkastaza.md](ops/dns-proverkastaza.md).
 
 | Тип | Имя | Значение |
 |-----|-----|----------|
-| A | `@` | `91.229.11.147` |
-| A | `api` | `91.229.11.147` |
-| A | `www` | `91.229.11.147` |
-| A | `cabinet` | `91.229.11.147` |
-| A | `admin` | `91.229.11.147` |
+| A | `@` | `195.208.119.183` |
+| A | `api` | `195.208.119.183` |
+| A | `www` | `195.208.119.183` |
+| A | `cabinet` | `195.208.119.183` |
+| A | `admin` | `195.208.119.183` |
+| A | `supabase2` | `195.208.2.187` |
 
 SSL: Let's Encrypt (certbot). Для MAX webhook нужен **валидный HTTPS**.
 

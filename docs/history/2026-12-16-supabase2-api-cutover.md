@@ -24,7 +24,14 @@
 4. `systemctl restart sfrfr-api`
 5. Проверки: `/health` 200, `/api/integrations/max/health` ok, SQL/REST ok, тестовый пост в канал команды — ok.
 
+## Позже в тот же день (канон на ПК + доки)
+
+- Локальный `.env`: `SUPABASE_URL`/ключи = supabase2; `DATABASE_URL` остаётся через туннель `127.0.0.1:15433` (пароль SoT).
+- `secrets/supabase-selfhost-mcp.env` → `SSH_HOST=195.208.2.187`.
+- `~/.ssh/config` Host `sfrfr-vps` → `195.208.119.183`.
+- GitHub Secret `VPS_HOST` → `195.208.119.183`.
+- Доки: `dns-proverkastaza.md`, `vps-ssh.md`, `deploy-vps.md`, inventory, MCP.
+
 ## Не трогали
 
-- DNS `supabase.proverkastaza.ru` (YC резерв)
-- Локальный `.env` на ПК владельца (там по-прежнему туннель `127.0.0.1:15433`)
+- DNS `supabase.proverkastaza.ru` (YC холодный резерв)
