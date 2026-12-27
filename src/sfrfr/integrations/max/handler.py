@@ -1758,6 +1758,25 @@ def _handle_operator(
     )
 
 
+def _try_persist_contact_from_text(
+    *,
+    user_id: str,
+    case_id: str | None,
+    text: str,
+) -> None:
+    raw = " ".join(str(text or "").split()).strip()
+    if not raw:
+        return
+    try:
+        from sfrfr.integrations.max.contact_from_text import maybe_persist_max_contact
+
+        maybe_persist_max_contact(
+            max_user_id=str(user_id), case_id=case_id, text=raw
+        )
+    except Exception:  # noqa: BLE001
+        logger.debug("contact_from_text persist skipped", exc_info=True)
+
+
 def _handle_callback_contact_text(
     bot: MaxBotClient,
     *,
@@ -1779,6 +1798,7 @@ def _handle_callback_contact_text(
     case_id = _ensure_case_for_intake(
         user_id=user_id, chat_id=chat_id, intake=intake, store=store
     )
+    _try_persist_contact_from_text(user_id=user_id, case_id=case_id, text=text)
     clear_callback_waiting(intake)
     from datetime import UTC, datetime
 
@@ -4225,6 +4245,11 @@ def handle_max_update(
             user_id,
             preferred=record_case_id or (intake.case_id if intake else None),
         )
+        caption = " ".join(str(text or "").split()).strip()
+        if caption and upload_case_id:
+            _try_persist_contact_from_text(
+                user_id=user_id, case_id=upload_case_id, text=caption
+            )
         names: list[str] = []
         ingested: list[tuple[str, str, bytes]] = []
         if upload_case_id:
@@ -4347,6 +4372,9 @@ def handle_max_update(
             user_id,
             preferred=(intake.case_id if intake else None)
             or (record.case_id if record else None),
+        )
+        _try_persist_contact_from_text(
+            user_id=user_id, case_id=case_for_log, text=text
         )
         stored = _append_client_case_message(
             case_id=case_for_log,
