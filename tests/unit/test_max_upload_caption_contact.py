@@ -44,7 +44,10 @@ def test_upload_with_caption_triggers_contact_persist(
         "sfrfr.integrations.max.handler._collect_max_files",
         return_value=([("ils.pdf", b"%PDF-1.4")], []),
     ):
-        with patch("sfrfr.integrations.max.document_background.claim_processing_ack", return_value=False):
+        with patch(
+            "sfrfr.integrations.max.document_background.claim_processing_ack",
+            return_value=False,
+        ):
             handle_max_update(
                 {
                     "message": {
