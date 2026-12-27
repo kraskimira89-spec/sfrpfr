@@ -24,6 +24,7 @@ from sfrfr.services.client_analysis_messages import (
     build_detailed_findings_message,
     missing_docs_hints,
 )
+from sfrfr.services.max_post_diagnosis import sanitize_finding_line
 
 logger = logging.getLogger(__name__)
 

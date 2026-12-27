@@ -98,9 +98,13 @@ def test_engine_falls_back_to_tesseract_when_abbyy_empty(
         ),
     )
     monkeypatch.setattr("sfrfr.ocr.engine._ocr_pil", lambda _img: "tesseract fallback")
+    (tmp_path / "in").mkdir()
+    (tmp_path / "out").mkdir()
+
+    from PIL import Image
 
     img = tmp_path / "x.png"
-    img.write_bytes(b"x")
+    Image.new("RGB", (2, 2), color="white").save(img)
     out = extract_text(img)
     assert "tesseract fallback" in out
 

@@ -6,9 +6,9 @@ import logging
 from collections.abc import Sequence
 from pathlib import Path
 
-logger = logging.getLogger(__name__)
-
 from sfrfr.core.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 _TEXT_SUFFIXES = {".txt", ".md", ".csv"}
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}

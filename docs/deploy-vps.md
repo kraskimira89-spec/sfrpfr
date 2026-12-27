@@ -86,6 +86,16 @@ systemctl restart sfrfr-api
 deploy ALL=(root) NOPASSWD: /bin/bash /opt/sfrfr/scripts/vps_deploy.sh, /bin/systemctl restart sfrfr-api, /bin/systemctl is-active sfrfr-api
 ```
 
+### OCR: Tesseract и ABBYY Hot Folder
+
+`vps_deploy.sh` ставит **Tesseract** (fallback и dev). На проде для качества сканов
+включите **ABBYY Hot Folder** и переменные в `/opt/sfrfr/.env`:
+
+`OCR_ENGINE=abbyy_hotfolder`, `ABBYY_HOTFOLDER_IN`, `ABBYY_HOTFOLDER_OUT`.
+
+Пошаговая настройка службы ABBYY, каталогов и прав пользователя `sfrfr`:
+[ocr-abbyy-hotfolder.md](ocr-abbyy-hotfolder.md).
+
 ## 3. Автокоммит и пуш (локально / Cursor)
 
 ```powershell
