@@ -1,4 +1,4 @@
-Прямой Postgres :5433 (bypass Supavisor) для dbt с app-VPS 91.229.11.147.
+Прямой Postgres :5433 (bypass Supavisor) для dbt с app-VPS 195.208.119.183 (архив: 91.229.11.147).
 
 Канон:
   cd /opt/sfrfr-supabase/supabase/docker

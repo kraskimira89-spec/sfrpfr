@@ -26,7 +26,7 @@
 (Caddy + Let's Encrypt, smoke корень → 401). DNS `A supabase` → Яндекс `51.250.69.237`
 **не трогали** (оставлен). App-VPS: `SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_URL` →
 `https://supabase2.proverkastaza.ru`; `DATABASE_URL` / `DBT_HOST` → `194.67.116.168:5433`
-(UFW + `DOCKER-USER`: 5433 только с `91.229.11.147`). Бэкап `.env` на VPS:
+(UFW + `DOCKER-USER`: 5433 только с App-VPS `195.208.119.183`, архивное правило `91.229.11.147` может сохраняться). Бэкап `.env` на VPS:
 `.env.bak-supabase2-2026-10-13`.
 
 ## 1. Шаги владельца на reg.ru
@@ -38,7 +38,7 @@
    - не меньше **2 vCPU / 4 ГБ RAM / 40 ГБ SSD** (лучше 4 vCPU / 8 ГБ);
    - публичный IPv4, регион — РФ.
 3. При создании в поле «SSH-ключ» вставить публичный ключ ПК агента (файл
-   `C:\Users\user\.ssh\id_ed25519.pub`, им же агент ходит на VPS 91.229.11.147):
+   `C:\Users\user\.ssh\id_ed25519.pub`, им же агент ходит на App-VPS 195.208.119.183):
 
    ```text
    ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILMuJ08egqt1pIwlLDJH0XbSTyvZjnKU97GEne15UaTm user.kraskimira89@gmail.com
@@ -54,7 +54,7 @@
 Ничего не делать с db-01 и DNS до шага 7. Все команды — по SSH на новый сервер `root@<IP>`.
 
 1. **Базовая настройка:** `apt update && apt -y upgrade`; swap 2 ГБ; часовой пояс UTC;
-   UFW: `allow 22/tcp`, `allow 80/tcp`, `allow 443/tcp`, `allow from 91.229.11.147 to any port 5433 proto tcp`,
+   UFW: `allow 22/tcp`, `allow 80/tcp`, `allow 443/tcp`, `allow from 195.208.119.183 to any port 5433 proto tcp`,
    `ufw enable`. Postgres 5432/5433 в интернет не открывать.
 2. **Docker:** официальный репозиторий Docker CE + compose plugin.
 3. **Стек Supabase как на db-01:** `/opt/sfrfr-supabase/supabase/docker` (git clone `supabase/supabase`,
@@ -116,7 +116,7 @@ db-01 после восстановления зоны содержит данн
 
 ## 4. Чего не делать
 
-- Не открывать Postgres в интернет; `5433` — только с 91.229.11.147.
+- Не открывать Postgres в интернет; `5433` — только с App-VPS `195.208.119.183`.
 - Не генерировать новый `JWT_SECRET`: сломает ключи на VPS, в кабинете и админке.
 - Не держать два работающих источника записи (db-01 и временный) одновременно.
 - Не класть дамп и `.env` стека в git и в публичные места.

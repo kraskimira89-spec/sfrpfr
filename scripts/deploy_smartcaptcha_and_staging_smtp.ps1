@@ -1,7 +1,7 @@
 # Деплой SmartCaptcha на WP + Auth email hook на staging Supabase.
 param(
   [string]$VmHost = "sfrfr@51.250.13.240",
-  [string]$VpsHost = "root@91.229.11.147"
+  [string]$VpsHost = "root@195.208.119.183"
 )
 
 $ErrorActionPreference = "Stop"

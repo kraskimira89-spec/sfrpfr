@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Cutover витрины/API/кабинетов на proverkastaza.ru.
-# Требования: DNS A-записи уже на 91.229.11.147 (см. docs/ops/dns-proverkastaza.md).
+# Требования: DNS A-записи уже на 195.208.119.183 (см. docs/ops/dns-proverkastaza.md).
 #
 #   sudo bash /opt/sfrfr/scripts/vps_cutover_proverkastaza.sh
 #   sudo SKIP_DNS_CHECK=1 bash ...   # если dig ещё кэширует, но A уже верный
@@ -12,7 +12,7 @@ set -euo pipefail
 
 APP_DIR="${APP_DIR:-/opt/sfrfr}"
 SITE_DIR="${SITE_DIR:-/var/www/proverkastaza}"
-VPS_IP="${VPS_IP:-91.229.11.147}"
+VPS_IP="${VPS_IP:-195.208.119.183}"
 NEW_ROOT="proverkastaza.ru"
 OLD_ROOT="${OLD_ROOT:-}"
 EMAIL_LE="${EMAIL_LE:-admin@proverkastaza.ru}"

@@ -29,7 +29,7 @@
 - Регион: только РФ, ru-central1 (зона по умолчанию ru-central1-a)
 - Цель staging: одна Compute VM + Docker Compose (self-hosted Supabase), private Object Storage для бэкапов, VPC/SG, статический IP
 - Публичный хост Supabase (план): supabase.proverkastaza.ru — DNS не менять без явного подтверждения
-- Текущий ПРОД: VPS 91.229.11.147 (вне этого облака) — НЕ трогать, не мигрировать, не менять DNS прода
+- Текущий ПРОД: VPS 195.208.119.183 (архив: 91.229.11.147, вне этого облака) — НЕ трогать, не мигрировать, не менять DNS прода без согласия
 - На MVP прод-ПДн остаются в Supabase Cloud; YC = staging → cutover после MVP (152-ФЗ / локализация)
 
 ### Делаешь в Облаке
@@ -87,7 +87,7 @@
 | Облако | `sfrfr-ai` (`b1gkscu5sqpjtf5d5rbi`) |
 | Каталог | `default` (`b1g0mhpm9tr4lrurk1bu`) |
 | Staging | VM + Supabase Compose + private backup bucket |
-| Прод | VPS `91.229.11.147` — вне YC, не менять |
+| Прод | VPS `195.208.119.183` (архив: `91.229.11.147`) — вне YC, не менять |
 | Биллинг | при блоке — [Биллинг](https://console.yandex.cloud/billing); см. `docs/ops/yandex-cloud-billing-unblock.md` в репо (для Cursor) |
 
 Связанные документы **в репозитории** (читает Cursor, не ассистент консоли):

@@ -73,6 +73,8 @@ sudo REPO_URL=git@github.com:kraskimira89-spec/sfrpfr.git \
 | `VPS_SSH_KEY` | Приватный SSH-ключ (полный PEM) |
 | `VPS_PORT` | Опционально, по умолчанию 22 |
 
+Отдельного secret `SSH_KNOWN_HOSTS` в workflow **нет**: `appleboy/ssh-action` подключается по `VPS_HOST` / ключу. После **смены IP** у хостера обновите в GitHub только `VPS_HOST` (новый IP или hostname); `VPS_USER`, `VPS_SSH_KEY` и `VPS_PORT` меняют, только если сменились пользователь, ключ или порт SSH. DNS A-записи домена — в [ops/dns-proverkastaza.md](ops/dns-proverkastaza.md). Затем в Actions откройте упавший run `deploy-vps` → **Re-run failed jobs** (или **Run workflow**).
+
 Пользователю нужен sudo без пароля на:
 
 ```text
@@ -88,8 +90,10 @@ deploy ALL=(root) NOPASSWD: /bin/bash /opt/sfrfr/scripts/vps_deploy.sh, /bin/sys
 
 ### OCR: Tesseract и ABBYY Hot Folder
 
-`vps_deploy.sh` ставит **Tesseract** (fallback и dev). На проде для качества сканов
-включите **ABBYY Hot Folder** и переменные в `/opt/sfrfr/.env`:
+`vps_deploy.sh` ставит **Tesseract** (fallback и dev), только если `tesseract` ещё нет в PATH.
+Перед `apt-get install` выполняется `apt-get update --allow-releaseinfo-change` (иначе на Ubuntu jammy
+с PPA `ondrej/php` деплой может упасть с *Repository changed its Label* и **exit 100**).
+На проде для качества сканов включите **ABBYY Hot Folder** и переменные в `/opt/sfrfr/.env`:
 
 `OCR_ENGINE=abbyy_hotfolder`, `ABBYY_HOTFOLDER_IN`, `ABBYY_HOTFOLDER_OUT`.
 
