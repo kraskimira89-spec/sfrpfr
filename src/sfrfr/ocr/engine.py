@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from pathlib import Path
 
 from sfrfr.core.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 _TEXT_SUFFIXES = {".txt", ".md", ".csv"}
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}
@@ -75,6 +78,20 @@ def extract_texts(paths: Sequence[Path | str]) -> list[str]:
     return [extract_text(p) for p in paths]
 
 
+def _abbyy_then_tesseract_image(path: Path, image: object) -> str:
+    engine = get_settings().ocr_engine.strip().lower()
+    if engine == "abbyy_hotfolder":
+        try:
+            from sfrfr.ocr.adapters.abbyy_hotfolder import recognize_file_if_configured
+
+            text = recognize_file_if_configured(path)
+            if text:
+                return text.strip()
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("abbyy image ocr skipped: %s", exc)
+    return _ocr_pil(image)
+
+
 def _extract_pdf(path: Path) -> str:
     try:
         from pypdf import PdfReader
@@ -89,6 +106,17 @@ def _extract_pdf(path: Path) -> str:
             return text
     except Exception as exc:  # noqa: BLE001
         return f"[ocr_error] pdf: {exc}"
+
+    engine = get_settings().ocr_engine.strip().lower()
+    if engine == "abbyy_hotfolder":
+        try:
+            from sfrfr.ocr.adapters.abbyy_hotfolder import recognize_file_if_configured
+
+            abbyy_text = recognize_file_if_configured(path)
+            if abbyy_text:
+                return abbyy_text.strip()
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("abbyy pdf ocr skipped: %s", exc)
 
     # текстового слоя нет — пробуем rasterize + tesseract (нужен poppler)
     try:
@@ -117,7 +145,7 @@ def _extract_image(path: Path) -> str:
     except Exception as exc:  # noqa: BLE001
         return f"[ocr_error] image open: {exc}"
 
-    text = _ocr_pil(image)
+    text = _abbyy_then_tesseract_image(path, image)
     return text or f"[ocr_empty] изображение без текста: {path.name}"
 
 

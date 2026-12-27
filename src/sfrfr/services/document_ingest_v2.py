@@ -232,6 +232,10 @@ def _extract_docx(data: bytes) -> str:
 def _ocr_image(data: bytes, filename: str) -> tuple[str, str, str | None, str | None]:
     settings = get_settings()
     engine = os.getenv("INGEST_OCR_ENGINE", settings.ocr_engine).strip().lower()
+    if engine == "abbyy_hotfolder":
+        text = _abbyy_bytes_ocr(data, filename)
+        if text:
+            return _normalize(text), "ocr_abbyy_hotfolder", "abbyy_hotfolder", None
     use_vision = engine in {"auto", "vision"}
     fallback = _env_bool("INGEST_VISION_FALLBACK_TESSERACT", True)
     if use_vision and _vision_configured():
@@ -301,6 +305,27 @@ def _collect_vision_text(value: Any) -> str:
         for child in value:
             chunks.append(_collect_vision_text(child))
     return "\n".join(chunk for chunk in chunks if chunk).strip()
+
+
+def _abbyy_bytes_ocr(data: bytes, filename: str) -> str:
+    import tempfile
+    from pathlib import Path
+
+    from sfrfr.ocr.adapters.abbyy_hotfolder import recognize_file_if_configured
+    from sfrfr.ocr.engine import _sniff_suffix
+
+    suffix = _sniff_suffix(data, filename)
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+            tmp.write(data)
+            tmp_path = Path(tmp.name)
+        return (recognize_file_if_configured(tmp_path) or "").strip()
+    except Exception:  # noqa: BLE001
+        return ""
+    finally:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
 
 
 def _tesseract_ocr(data: bytes, filename: str) -> str:

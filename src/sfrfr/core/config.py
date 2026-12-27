@@ -31,6 +31,11 @@ class Settings(BaseSettings):
 
     ocr_engine: str = "tesseract"
     tesseract_lang: str = "rus+eng"
+    # ABBYY Hot Folder (App-VPS): watch IN → OUT; см. docs/ocr-abbyy-hotfolder.md
+    abbyy_hotfolder_in: str = ""
+    abbyy_hotfolder_out: str = ""
+    abbyy_hotfolder_timeout_sec: float = 120.0
+    abbyy_hotfolder_poll_sec: float = 2.0
     document_ingest_async: bool = True
     document_av_mode: str = "auto"
     document_worker_poll_seconds: float = 3.0
