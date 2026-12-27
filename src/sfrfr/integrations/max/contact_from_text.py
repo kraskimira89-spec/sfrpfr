@@ -149,7 +149,7 @@ def maybe_persist_contact_from_case_document(
     try:
         from sfrfr.db.case_repository import CaseRepository
 
-        case = CaseRepository().get(cid)
+        case = CaseRepository().get_case_row(cid)
     except Exception:  # noqa: BLE001
         return {"ok": False, "reason": "case_load_failed"}
     if not case:
