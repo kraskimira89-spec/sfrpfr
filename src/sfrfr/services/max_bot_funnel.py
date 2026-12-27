@@ -20,9 +20,9 @@ from typing import Any
 from sfrfr.core.config import get_settings
 from sfrfr.integrations.max.bot_owned import is_bot_owned
 from sfrfr.integrations.max.intake import callback_request_button
-from sfrfr.services.max_post_diagnosis import (
-    brief_recommendations_from_findings,
-    sanitize_finding_line,
+from sfrfr.services.client_analysis_messages import (
+    build_detailed_findings_message,
+    missing_docs_hints,
 )
 
 logger = logging.getLogger(__name__)
@@ -154,72 +154,8 @@ def build_findings_message(
     findings: list[dict[str, Any]] | None,
     missing_docs: list[str] | None = None,
 ) -> str:
-    """Пункты расхождений или дозапрос документов (без ПДн и сумм пенсии)."""
-    lines = ["По сверке документов:"]
-    bullets = brief_recommendations_from_findings(findings, limit=6)
-    if not bullets and findings:
-        for row in findings[:6]:
-            if not isinstance(row, dict):
-                continue
-            detail = sanitize_finding_line(str(row.get("detail") or row.get("type") or ""))
-            if detail:
-                bullets.append(detail)
-    if bullets:
-        for i, item in enumerate(bullets, start=1):
-            lines.append(f"{i}. {item}")
-    else:
-        lines.append(
-            "явных расхождений в автоматической сверке пока нет — "
-            "специалист уточнит нюансы по комплекту."
-        )
-    missing = [m for m in (missing_docs or []) if m]
-    if missing:
-        lines.append("")
-        lines.append("Ещё желательно прислать:")
-        for m in missing:
-            lines.append(f"• {m}")
-        lines.append("Можно прислать файлы сюда в чат.")
-    lines.extend(
-        [
-            "",
-            "Мы готовим документы и план — подаёте через СФР или Госуслуги вы сами. "
-            "Решение принимает только СФР.",
-            "",
-            "Можно согласовать план работы со специалистом кнопкой ниже.",
-        ]
-    )
-    return "\n".join(lines)
-
-
-def _missing_docs_hints(
-    *,
-    findings: list[dict[str, Any]] | None,
-    have_buckets: set[str] | None = None,
-) -> list[str]:
-    missing: list[str] = []
-    have = have_buckets or set()
-    if "ils" not in have:
-        missing.append("выписка ИЛС")
-    if "labor" not in have:
-        missing.append("трудовая книжка (скан или электронная)")
-    blob = " ".join(
-        str((f or {}).get("detail") or (f or {}).get("type") or "").lower()
-        for f in (findings or [])
-        if isinstance(f, dict)
-    )
-    if "архив" in blob or "справк" in blob:
-        missing.append("архивная справка по спорному периоду (если есть)")
-    if "север" in blob:
-        missing.append("документы, подтверждающие северный стаж (если есть)")
-    # уникальные, порядок сохраняем
-    seen: set[str] = set()
-    out: list[str] = []
-    for item in missing:
-        if item in seen:
-            continue
-        seen.add(item)
-        out.append(item)
-    return out
+    """Обёртка: подробный разбор после оплаты DIAG."""
+    return build_detailed_findings_message(findings=findings, missing_docs=missing_docs)
 
 
 def notify_analysis_findings(
@@ -275,7 +211,7 @@ def notify_analysis_findings(
     except Exception:  # noqa: BLE001
         docs = []
     have = collect_case_doc_buckets(list(docs or []))
-    missing = _missing_docs_hints(findings=rows, have_buckets=have)
+    missing = missing_docs_hints(findings=rows, have_buckets=have)
 
     detail_bits = [
         sanitize_finding_line(str(r.get("detail") or ""), max_len=40)
