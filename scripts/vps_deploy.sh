@@ -93,7 +93,8 @@ if [[ -f "$APP_DIR/.env" ]] && ! grep -q '^STAFF_DOCS_CHECK_ALLOW_OCR=' "$APP_DI
 fi
 if ! command -v tesseract >/dev/null 2>&1; then
   echo "Installing tesseract-ocr (staff docs OCR) …"
-  apt-get update -qq
+  # PPA ondrej/php на jammy иногда меняет Label → apt exit 100 без этого флага.
+  apt-get update -qq --allow-releaseinfo-change
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq \
     tesseract-ocr tesseract-ocr-rus poppler-utils
 fi
