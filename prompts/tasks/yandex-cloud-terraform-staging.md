@@ -20,7 +20,7 @@ folder_id  = b1g0mhpm9tr4lrurk1bu
 region     = ru-central1
 environment = staging
 public Supabase host = supabase.proverkastaza.ru
-current production VPS = 91.229.11.147 (не трогать)
+current production VPS = 195.208.119.183 (архив: 91.229.11.147; не трогать без согласия)
 ```
 
 Биллинг мог быть заблокирован. Не выполняй создание платных ресурсов, `apply`,

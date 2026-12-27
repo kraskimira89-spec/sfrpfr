@@ -23,5 +23,5 @@ terraform import yandex_lockbox_secret.database <SECRET_ID>
 
 ## Не импортировать
 
-- VPS `91.229.11.147` (вне Yandex Cloud)
+- VPS `195.208.119.183` (архив: `91.229.11.147`, вне Yandex Cloud)
 - DNS `proverkastaza.ru` без отдельного cutover
