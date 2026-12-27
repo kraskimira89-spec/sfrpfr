@@ -129,7 +129,7 @@ class Settings(BaseSettings):
     # Пауза между частями приветствия в MAX (секунды); 0 = сразу все части
     max_welcome_part_delay_seconds: int = 60
     # ТЗ-35 B1: анкета нового клиента после «Начать»; 0 = прежнее приветствие с кнопками
-    max_questionnaire_enabled: bool = True
+    max_questionnaire_enabled: bool = False
     # Клиент вернулся в чат после паузы (часы) — напомнить, на чём остановились; 0 = выкл.
     max_return_reminder_hours: int = 72
     # ТЗ-35: оффер диагностики 3 000 ₽ после краткого разбора + согласия

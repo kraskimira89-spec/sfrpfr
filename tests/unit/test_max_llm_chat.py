@@ -16,6 +16,9 @@ def test_parse_llm_payload_with_buttons() -> None:
 def test_looks_like_pdn() -> None:
     assert looks_like_pdn("мой снилс 123-456-789 00") is True
     assert looks_like_pdn("где взять ИЛС?") is False
+    assert looks_like_pdn("89091950408") is False
+    assert looks_like_pdn("+79091950408") is False
+    assert looks_like_pdn("123-456-789 00") is True
 
 
 def test_client_chat_system_prompt_rules() -> None:

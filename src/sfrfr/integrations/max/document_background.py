@@ -447,6 +447,13 @@ def analyze_document_background(
                     source="document",
                     actor_id="system:max_doc_fio",
                 )
+                from sfrfr.integrations.max.contact_from_text import (
+                    maybe_persist_contact_from_case_document,
+                )
+
+                maybe_persist_contact_from_case_document(
+                    case_id=str(case_id), text=text
+                )
             except Exception:  # noqa: BLE001
                 logger.debug("client fio from max doc skipped", exc_info=True)
         dtf.append_type_journal(

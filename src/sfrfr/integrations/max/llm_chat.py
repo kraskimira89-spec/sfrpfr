@@ -15,10 +15,11 @@ from sfrfr.integrations.max.intake import CHAT_OWNER_LINE, free_text_nudge
 
 logger = logging.getLogger(__name__)
 
-_PDN_HINT = re.compile(
-    r"(снилс|паспорт|\b\d{3}[-\s]?\d{3}[-\s]?\d{3}[-\s]?\d{2}\b|\b\d{11,}\b)",
-    re.IGNORECASE,
-)
+_PDN_KEYWORDS = re.compile(r"(снилс|паспорт)", re.IGNORECASE)
+# СНИЛС с разделителями; голые 11 цифр отделяем от телефона через normalize_phone.
+_SNILS_SEPARATED = re.compile(r"\b\d{3}[-\s]\d{3}[-\s]\d{3}[-\s]\d{2}\b")
+_BARE_ELEVEN_DIGITS = re.compile(r"\b\d{11}\b")
+_LONG_DIGITS = re.compile(r"\b\d{12,}\b")
 
 CLIENT_CHAT_SYSTEM = f"""Ты — вежливый агент сервиса «Проверка стажа» в личном чате MAX.
 
@@ -316,7 +317,20 @@ def llm_chat_enabled() -> bool:
 
 
 def looks_like_pdn(text: str) -> bool:
-    return bool(_PDN_HINT.search(text or ""))
+    """СНИЛС/паспорт в чате — нет; российский телефон (11 цифр) — не считаем СНИЛС."""
+    raw = text or ""
+    if _PDN_KEYWORDS.search(raw):
+        return True
+    if _SNILS_SEPARATED.search(raw):
+        return True
+    if _LONG_DIGITS.search(raw):
+        return True
+    from sfrfr.integrations.max.questionnaire import normalize_phone
+
+    for match in _BARE_ELEVEN_DIGITS.finditer(raw):
+        if normalize_phone(match.group(0)) is None:
+            return True
+    return False
 
 
 def _parse_llm_payload(raw: str) -> tuple[str, list[str]]:
