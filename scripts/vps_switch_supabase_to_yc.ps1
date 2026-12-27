@@ -1,7 +1,7 @@
 # Переключить prod VPS API/cabinet/admin на self-host Supabase (YC).
 # Требует: secrets/supabase-staging.env, SSH root@VPS.
 param(
-  [string]$Vps = "root@91.229.11.147",
+  [string]$Vps = "root@195.208.119.183",
   [string]$StagingEnv = ""
 )
 

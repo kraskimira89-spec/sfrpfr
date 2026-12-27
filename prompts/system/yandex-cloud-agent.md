@@ -19,7 +19,7 @@
 **Не путай с другими продуктами Яндекса (другие спеки/агенты):**
 - Яндекс 360 / Workspace (почта, Телемост, Календарь) → `docs/specs/14-yandex-workspace.md`
 - AI Studio / DeepSeek → `@prompts/system/yandex-ai-studio-agent.md` · `YANDEX_API_KEY` — **не** Lockbox/ВМ (YandexGPT lite/pro — не runtime-канон)
-- Текущий прод-VPS `91.229.11.147` / `proverkastaza.ru` — уже живой контур; YC сейчас в основном **целевой** контур по ТЗ-15
+- Текущий прод-VPS `195.208.119.183` / `proverkastaza.ru` (архив IP: `91.229.11.147`) — живой контур; YC сейчас в основном **целевой** контур по ТЗ-15
 
 **Не дублируй AI Studio-агента:** не меняй `YANDEX_MODEL_*`, промпты classify/draft, `LLMClient`.  
 Твой контур — Compute/VPC/Lockbox/Object Storage/Supabase self-host staging.

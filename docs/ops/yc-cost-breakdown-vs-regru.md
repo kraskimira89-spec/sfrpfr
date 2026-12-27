@@ -66,7 +66,7 @@ Managed PG Reg.ru (START-2 ~1k, START-4-8-50 ~5.8k) — **не 1:1**, без GoT
 | Docker Compose Supabase (Postgres, GoTrue, Storage, PostgREST, Kong/Caddy) | AI Studio / Vision (токены) |
 | Данные `/data` (pg + storage files) | SmartCaptcha |
 | DNS A `supabase.proverkastaza.ru` → новый IP | (опционально) Lockbox/KMS/бакет — или выключить |
-| VPS API `91.229.11.147` уже на Reg.ru — меняется только `SUPABASE_URL`/ключ, если IP сменился | — |
+| VPS API `195.208.119.183` (архив: `91.229.11.147`) на Reg.ru — меняется только `SUPABASE_URL`/ключ, если IP сменился | — |
 
 Код кабинета/админки/API **не переписывается**: тот же `SUPABASE_URL` + JWT, только другой хост.
 

@@ -4,7 +4,7 @@
 
 **Целевая БД (канон после SFRFR-73):** supabase2 на reg.ru  
 `194.67.116.168` / `https://supabase2.proverkastaza.ru`  
-(копия/cutover с YC; app `91.229.11.147` → этот SoT).
+(копия/cutover с YC; app `195.208.119.183`, архив `91.229.11.147` → этот SoT).
 
 Применение: SSH на **DB-VM** supabase2 → `docker compose exec` + роль
 `supabase_admin` (роль `postgres` не owner `payments`). Реестр:
