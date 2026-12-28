@@ -19,7 +19,7 @@
     </header>
     <div class="wb-cover">
       <p class="wb-kicker">Домашний чек-лист</p>
-      <h1>Папка пенсионных документов</h1>
+      <h2 class="wb-cover-title">Папка пенсионных документов</h2>
       <p class="wb-lead">Как собрать и проверить документы вручную<br>для себя или родителей</p>
       <ul class="wb-bullets" role="list">
         <li>Без передачи сканов в открытые чаты</li>
@@ -338,7 +338,8 @@
 }
 .wb-cover { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
 .wb-kicker { margin: 0; font-size: 14pt; color: var(--wb-brand); font-weight: 700; letter-spacing: 0.02em; }
-.wb-page h1 {
+.wb-page h1,
+.wb-page .wb-cover-title {
   margin: 0;
   font-size: 32pt;
   line-height: 1.15;
@@ -518,7 +519,8 @@
     page-break-after: auto;
     break-after: auto;
   }
-  .wb-page h1 { font-size: 30pt; }
+  .wb-page h1,
+.wb-page .wb-cover-title { font-size: 30pt; }
   .wb-page h2 { font-size: 20pt; }
   a { color: inherit; text-decoration: none; }
   .wb-split { grid-template-columns: 1fr 1fr; }

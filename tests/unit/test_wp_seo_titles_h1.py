@@ -116,6 +116,8 @@ def test_seo_h1_plugin_disables_astra_title_only_on_pages() -> None:
     assert LEADING_H1 in php
     assert LEADING_H1 in _read(SEO_META), "регэксп снятия ведущего H1 должен совпадать"
     assert 'cp -f "${ROOT}/scripts/wp-mu-plugins/sfrfr-seo-h1.php"' in _read(DEPLOY_MU)
+    trust_deploy = _read(ROOT / "scripts/wp_seed_trust_pages_tz18.sh")
+    assert 'sfrfr-seo-h1.php' in trust_deploy
 
 
 def _rendered_h1_count(content: str) -> int:
