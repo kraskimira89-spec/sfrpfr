@@ -33,9 +33,12 @@
    sudo chmod 750 /var/lib/sfrfr/abbyy/in /var/lib/sfrfr/abbyy/out
    ```
 
-3. **Hot Folder** в консоли ABBYY:
-   - Input: `ABBYY_HOTFOLDER_IN`
-   - Output: `ABBYY_HOTFOLDER_OUT`
+3. **Hot Folder** в консоли ABBYY (вариант **A**, Windows-агент на диске `S:`):
+   - Input: `S:\in` → в API `ABBYY_HOTFOLDER_IN` (тот же путь через монтирование).
+   - Output: `ABBYY_HOTFOLDER_OUT` (каталог OUT).
+   - **Processed**: `S:\processed` — сюда ABBYY переносит исходник после распознавания.
+   - Код **не удаляет** файл в IN после успешного OCR (иначе гонка с переносом ABBYY).
+     При **таймауте** без результата в OUT входной файл в IN удаляется, как раньше.
    - Формат вывода: **Plain text** (`.txt`) предпочтительно; допустимы XML/PDF с текстом.
    - Имя выходного файла: тот же **stem**, что у входного (код ищет `{stem}.*` в OUT).
 
