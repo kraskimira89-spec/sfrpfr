@@ -279,7 +279,8 @@ body.page-template-default {
   padding: 4px;
 }
 
-.sfrfr-hero h1 {
+.sfrfr-hero h1,
+.sfrfr-hero__title {
   font-size: clamp(1.55rem, 5.5vw, 2.65rem);
   margin: 0 0 1rem;
   max-width: 22ch;
