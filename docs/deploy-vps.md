@@ -144,7 +144,8 @@ SSL: Let's Encrypt (certbot). Для MAX webhook нужен **валидный H
 - `docs/apache-vhost-api.proverkastaza.ru.conf` → proxy на `127.0.0.1:8011`
 - `docs/apache-vhost-cabinet.proverkastaza.ru.conf` → Next.js `127.0.0.1:3001`
 - `docs/apache-vhost-admin.proverkastaza.ru.conf` → Next.js `127.0.0.1:3002`
-- `docs/apache-vhost-redirect-aliases.conf` → 301 с алиасов и старого корня
+- `docs/apache-vhost-redirect-aliases.conf` → 301 с алиасов `proverka-staza.ru` / `prostaz.ru`
+- `docs/apache-vhost-redirect-taxi-legacy*.conf` → только 301 с `taxi-doroga-dobra.ru` и поддоменов (`scripts/vps_disable_taxi_apache_redirect_only.sh`)
 
 systemd units кабинетов: `docs/systemd/sfrfr-cabinet.service`, `docs/systemd/sfrfr-admin.service`.
 
