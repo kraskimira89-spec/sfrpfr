@@ -6,7 +6,7 @@ APP_DIR="${APP_DIR:-/opt/sfrfr}"
 APP_USER="${APP_USER:-sfrfr}"
 BRANCH="${BRANCH:-main}"
 # WordPress (DocumentRoot proverkastaza.ru на App-VPS)
-export SITE_DIR="${SITE_DIR:-/var/www/taxi-doroga-dobra}"
+export SITE_DIR="${SITE_DIR:-/var/www/proverkastaza}"
 
 cd "$APP_DIR"
 
