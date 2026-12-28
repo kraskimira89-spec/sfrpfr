@@ -53,9 +53,17 @@
 
    Перезапуск: `sudo systemctl restart sfrfr-api sfrfr-document-ingest`
 
-6. **Проверка**: положить тестовый `scan.png` в IN вручную; через Hot Folder появится
-   `.txt` в OUT. Затем загрузка файла в MAX — в деле должен появиться `content_preview`
-   без префикса `[ocr_error]`.
+6. **Проверка** (на App-VPS после настройки Hot Folder):
+
+   ```bash
+   sudo bash /opt/sfrfr/scripts/vps_abbyy_hotfolder_smoke.sh
+   ```
+
+   Ожидание: `PASS abbyy_hotfolder` (если служба ABBYY смотрит на те же IN/OUT); иначе
+   `WARN abbyy_hotfolder` + `PASS extract_text` через **Tesseract** (fallback).
+
+   Ручной контроль: положить `scan.png` в IN — в OUT должен появиться `.txt` с тем же stem.
+   Затем загрузка в MAX — в деле `content_preview` без префикса `[ocr_error]`.
 
 ## Где используется в коде
 
