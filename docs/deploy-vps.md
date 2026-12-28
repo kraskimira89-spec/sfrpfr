@@ -6,21 +6,23 @@ SSH с ПК владельца: `ssh sfrfr-vps` — см. [ops/vps-ssh.md](ops/v
 
 Основной: **proverkastaza.ru**. Алиасы с 301: `proverka-staza.ru`, `prostaz.ru` (и бывший apex через `OLD_ROOT` в cutover, если ещё в DNS).
 DNS: [ops/dns-proverkastaza.md](ops/dns-proverkastaza.md). Cutover на VPS: `scripts/vps_cutover_proverkastaza.sh`.
-Папка WP на диске: `/var/www/proverkastaza` (имя каталога не меняли).
+Папка WP на диске (Apache `DocumentRoot` **proverkastaza.ru**): `/var/www/taxi-doroga-dobra`.
+Каталог `/var/www/proverkastaza` — статика (`/app/`, PDF лид-магниты), не корень WordPress.
 
 ## Топология
 
 ```text
 домен proverkastaza.ru (reg.ru DNS)
 ├── proverkastaza.ru      → WordPress (витрина / посадочная SFRFR)
-│                             папка: /var/www/proverkastaza
+│                             WP: /var/www/taxi-doroga-dobra
 │   └── /app/            → мини-приложение MAX (статика web/max-miniapp)
 ├── api.proverkastaza.ru  → FastAPI SFRFR (uvicorn + Apache proxy)
 ├── cabinet.proverkastaza.ru → Next.js клиент (:3001)
 └── admin.proverkastaza.ru   → Next.js staff (:3002)
 ```
 
-Витрина: `/var/www/proverkastaza` (Apache). На VPS уже Apache/PHP/MySQL — nginx не используем.
+Витрина WP: `/var/www/taxi-doroga-dobra` (Apache). На VPS уже Apache/PHP/MySQL — nginx не используем.
+Скрипты деплоя экспортируют `SITE_DIR` (см. `scripts/vps_deploy.sh`).
 
 Автодеплой: `push` в `main` → GitHub Actions (`deploy-vps.yml`) → SSH → `scripts/vps_deploy.sh` в `/opt/sfrfr`.
 
