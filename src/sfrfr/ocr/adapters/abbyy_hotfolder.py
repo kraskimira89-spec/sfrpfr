@@ -65,18 +65,17 @@ def recognize_file(
 
     deadline = time.monotonic() + max(0.5, timeout_sec)
     poll = max(0.2, poll_sec)
+    while time.monotonic() < deadline:
+        text = _first_output_text(out_dir, stem)
+        if text:
+            # IN не удаляем: ABBYY забирает файл в processed после распознавания.
+            return text
+        time.sleep(poll)
     try:
-        while time.monotonic() < deadline:
-            text = _first_output_text(out_dir, stem)
-            if text:
-                return text
-            time.sleep(poll)
-        return None
-    finally:
-        try:
-            in_path.unlink(missing_ok=True)
-        except OSError:
-            pass
+        in_path.unlink(missing_ok=True)
+    except OSError:
+        pass
+    return None
 
 
 def _first_output_text(out_dir: Path, stem: str) -> str | None:

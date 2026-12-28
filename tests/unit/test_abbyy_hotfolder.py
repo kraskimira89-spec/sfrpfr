@@ -70,6 +70,41 @@ def test_recognize_timeout_returns_none(tmp_path: Path) -> None:
         poll_sec=0.05,
     )
     assert text is None
+    assert list(in_dir.glob("sfrfr-*")) == []
+
+
+def test_recognize_success_does_not_delete_in(tmp_path: Path) -> None:
+    """Успех: файл в IN остаётся — его переносит ABBYY в processed."""
+
+    in_dir = tmp_path / "in"
+    out_dir = tmp_path / "out"
+    in_dir.mkdir()
+    out_dir.mkdir()
+
+    def _out_only() -> None:
+        while True:
+            for src in list(in_dir.glob("sfrfr-*")):
+                if not src.is_file():
+                    continue
+                out_path = out_dir / f"{src.stem}.txt"
+                if not out_path.is_file():
+                    time.sleep(0.03)
+                    out_path.write_text("текст без unlink IN", encoding="utf-8")
+            time.sleep(0.02)
+
+    threading.Thread(target=_out_only, daemon=True).start()
+    source = tmp_path / "scan.png"
+    source.write_bytes(b"\x89PNG\r\n\x1a\n")
+
+    text = abbyy.recognize_file(
+        source,
+        in_dir=in_dir,
+        out_dir=out_dir,
+        timeout_sec=5.0,
+        poll_sec=0.05,
+    )
+    assert text == "текст без unlink IN"
+    assert len(list(in_dir.glob("sfrfr-*"))) == 1
 
 
 def test_engine_falls_back_to_tesseract_when_abbyy_empty(
