@@ -103,19 +103,18 @@ def test_start_shows_menu_and_creates_case(tmp_path: Path, monkeypatch) -> None:
     result = handle_max_update(_msg(7, "/start"), bot=bot)
     assert result.action == "max_intake_started"
     assert result.case_id
-    from sfrfr.integrations.max.intake import WELCOME_PART_1, welcome_parts
+    from sfrfr.integrations.max.intake import format_welcome_text
 
-    assert result.reply == WELCOME_PART_1
+    assert result.reply == format_welcome_text()
     assert "чтобы ваш стаж в СФР" in (result.reply or "")
     assert "трудовой" in (result.reply or "").lower()
     assert "ИЛС" in (result.reply or "")
     assert "телефон" in (result.reply or "").lower()
-    # welcome parts + бесплатный чек-лист после «Начать»
-    assert len(bot.sent) == len(welcome_parts()) + 1
-    assert any("чек-лист" in (t or "").lower() for _uid, t in bot.sent)
+    assert len(bot.sent) == 1
     # Кнопки сразу на первом сообщении — про документы, не квалификация «для кого».
     assert bot.attachments[0]
     assert "выписку ИЛС" in str(bot.attachments[0])
+    assert "Памятка и чек-лист" in str(bot.attachments[0])
     assert "За себя" not in str(bot.attachments[0])
     assert get_case_store().find_by_max_user("7") is not None
     intake = get_intake_store().get_active("7")
@@ -150,12 +149,12 @@ def test_start_button_accepts_consent_and_welcomes(tmp_path: Path, monkeypatch) 
         accepted.append(kwargs)
 
     monkeypatch.setattr("sfrfr.services.client_pdn_consent.accept_pdn_once", _accept)
-    from sfrfr.integrations.max.intake import WELCOME_PART_1
+    from sfrfr.integrations.max.intake import format_welcome_text
     from sfrfr.security.login_otp import START_DIALOG_CALLBACK
 
     result = handle_max_update(_cb(71, START_DIALOG_CALLBACK), bot=bot)
     assert result.action == "max_intake_started"
-    assert result.reply == WELCOME_PART_1
+    assert result.reply == format_welcome_text()
     assert accepted
     get_settings.cache_clear()
 
@@ -541,14 +540,13 @@ def test_bot_started_shows_welcome_with_name(tmp_path: Path, monkeypatch) -> Non
     )
     assert result.action == "max_intake_started"
     assert result.case_id
-    from sfrfr.integrations.max.intake import welcome_parts
+    from sfrfr.integrations.max.intake import format_welcome_text
 
-    assert result.reply == welcome_parts(display_name="Ирина")[0]
+    assert result.reply == format_welcome_text(display_name="Ирина")
     assert "Здравствуйте, Ирина!" in (result.reply or "")
     assert "чтобы ваш стаж в СФР" in (result.reply or "")
     assert "Выберите пункт меню ниже" not in (result.reply or "")
-    assert len(bot.sent) == len(welcome_parts(display_name="Ирина")) + 1
-    assert "чек-лист" in bot.sent[-1][1].lower()
+    assert len(bot.sent) == 1
     assert any("трудовой" in text.lower() for _uid, text in bot.sent)
     get_settings.cache_clear()
 

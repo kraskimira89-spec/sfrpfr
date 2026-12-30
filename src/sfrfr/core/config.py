@@ -132,7 +132,7 @@ class Settings(BaseSettings):
     # После оферты в bot_owned — точечная отправка pay link в MAX (не MAX_PAY_LINK_AUTO_SEND)
     max_bot_owned_pay_link: bool = True
     # Пауза между частями приветствия в MAX (секунды); 0 = сразу все части
-    max_welcome_part_delay_seconds: int = 60
+    max_welcome_part_delay_seconds: int = 0
     # ТЗ-35 B1: анкета нового клиента после «Начать»; 0 = прежнее приветствие с кнопками
     max_questionnaire_enabled: bool = False
     # Клиент вернулся в чат после паузы (часы) — напомнить, на чём остановились; 0 = выкл.

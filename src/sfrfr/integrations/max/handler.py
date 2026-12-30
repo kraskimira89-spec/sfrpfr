@@ -524,6 +524,21 @@ def _ack_message_callback(
         logger.debug("max_answer_callback failed id=%s err=%s", cid, exc)
 
 
+def _should_notify_ops_callback(payload: str) -> bool:
+    raw = (payload or "").strip()
+    if not raw or raw == "intake:back":
+        return False
+    if raw.startswith(
+        ("intake:", "diag:", "lm:", "menu:", "max:doc:", "q:", "offer:", "funnel:")
+    ):
+        return True
+    if raw in {"start_dialog", "pdn_consent:no", "get_login_code"}:
+        return True
+    if raw.startswith("marketing_consent:") or raw.startswith("review:"):
+        return True
+    return False
+
+
 def _callback_ack_notification(payload: str) -> str:
     low = (payload or "").strip().lower()
     if low.startswith("intake:docs") or low in {"intake:docs_info", "intake:restart"}:
@@ -2385,40 +2400,15 @@ def _handle_bot_start(
             ok=True, action="max_questionnaire_started", case_id=case_id or None, reply=text
         )
 
-    if welcome_text:
-        _reply(
-            bot,
-            user_id=user_id,
-            chat_id=chat_id,
-            text=welcome_text,
-            attachments=goal_keyboard(),
-            case_id=case_id or None,
-        )
-        text = welcome_text
-    else:
-        text = _send_welcome_sequence(
-            bot,
-            user_id=user_id,
-            chat_id=chat_id,
-            case_id=case_id or None,
-            display_name=name,
-        )
-    # Канон воронки: после «Начать» сразу бесплатный чек-лист (один раз).
-    try:
-        from sfrfr.services.lead_magnet_checklist import build_lead_magnet_after_start_message
-
-        magnet = build_lead_magnet_after_start_message(name=name)
-        _reply(
-            bot,
-            user_id=user_id,
-            chat_id=chat_id,
-            text=magnet,
-            case_id=case_id or None,
-        )
-    except Exception:  # noqa: BLE001
-        logging.getLogger(__name__).info(
-            "lead_magnet after start skipped max=%s", str(user_id)[:8], exc_info=True
-        )
+    text = welcome_text or format_welcome_text(display_name=name)
+    _reply(
+        bot,
+        user_id=user_id,
+        chat_id=chat_id,
+        text=text,
+        attachments=goal_keyboard(),
+        case_id=case_id or None,
+    )
     if case_id:
         _notify_staff_max_started(user_id=user_id, intake=intake, case_id=case_id)
     return MaxHandleResult(
@@ -2477,6 +2467,18 @@ def _handle_questionnaire_or_menu(
         _q_reply(q.MENU_UPLOAD_TEXT, None)
         return MaxHandleResult(
             ok=True, action="menu_upload", case_id=case_id, reply=q.MENU_UPLOAD_TEXT
+        )
+    if callback == q.MENU_MEMO:
+        from sfrfr.integrations.max.checklist_offer import memo_screen_keyboard
+        from sfrfr.services.lead_magnet_checklist import build_memo_screen_message
+
+        salutation: str | None = None
+        if rec is not None:
+            salutation = (rec.max_first_name or "").strip() or None
+        body = build_memo_screen_message(name=salutation)
+        _q_reply(body, memo_screen_keyboard())
+        return MaxHandleResult(
+            ok=True, action="lead_magnet_checklist", case_id=case_id, reply=body
         )
     if callback == q.MENU_STATUS:
         body = q.MENU_STATUS_FALLBACK_TEXT
@@ -3722,14 +3724,30 @@ def handle_max_update(
 
         from sfrfr.integrations.max.case_chat_log import format_button_press
 
+        press_text = format_button_press(callback)
+        case_for_cb = _case_id_for_max_user(user_id)
         _append_client_case_message(
-            case_id=_case_id_for_max_user(user_id),
+            case_id=case_for_cb,
             max_user_id=user_id,
-            text=format_button_press(callback),
+            text=press_text,
             external_message_id=(
                 f"max_cb:{callback_event_id}" if callback_event_id else None
             ),
         )
+        if case_for_cb and _should_notify_ops_callback(callback):
+            try:
+                from sfrfr.integrations.max.staff_client_ping import (
+                    notify_staff_client_message,
+                )
+
+                notify_staff_client_message(
+                    user_id=user_id,
+                    case_id=case_for_cb,
+                    snippet=press_text,
+                    kind="callback",
+                )
+            except Exception:  # noqa: BLE001
+                logger.debug("callback ops ping skipped", exc_info=True)
         # Soft-кнопки от DeepSeek → intake FSM если канон шага, иначе свободный текст
         if callback.startswith("llmsoft:"):
             parts = callback.split(":", 2)
@@ -4127,21 +4145,29 @@ def handle_max_update(
         )
         return MaxHandleResult(ok=True, action="cabinet_links", case_id=case_id, reply=reply)
 
+    from sfrfr.integrations.max.checklist_offer import memo_screen_keyboard
     from sfrfr.services.lead_magnet_checklist import (
-        build_lead_magnet_message,
+        build_memo_screen_message,
         is_lead_magnet_request,
     )
 
     if is_lead_magnet_request(text):
         if intake is None:
             intake = get_intake_store().upsert_started(user_id)
-        reply = build_lead_magnet_message()
+        reply = build_memo_screen_message(name=display_name)
         lm_case_id = _chat_case_id(
             user_id,
             preferred=(intake.case_id if intake else None)
             or (record.case_id if record else None),
         )
-        _reply(bot, user_id=user_id, chat_id=chat_id, text=reply, case_id=lm_case_id)
+        _reply(
+            bot,
+            user_id=user_id,
+            chat_id=chat_id,
+            text=reply,
+            attachments=memo_screen_keyboard(),
+            case_id=lm_case_id,
+        )
         return MaxHandleResult(
             ok=True, action="lead_magnet_checklist", case_id=lm_case_id, reply=reply
         )

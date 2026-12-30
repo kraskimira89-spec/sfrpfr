@@ -88,5 +88,6 @@ def test_max_handler_sends_lead_magnet_checklist(tmp_path, monkeypatch) -> None:
     assert result.action == "lead_magnet_checklist"
     assert bot.sent
     assert "ИЛС" in bot.sent[0]
-    assert LEAD_MAGNET_PDF_URL in bot.sent[0]
+    assert "трудов" in bot.sent[0].lower()
+    assert LEAD_MAGNET_PDF_URL not in bot.sent[0]
     get_settings.cache_clear()
