@@ -1267,17 +1267,13 @@ def _fanout_ops_text(
 def _notify_ops_max_operator(*, user_id: str, case_id: str, crm_url: str | None) -> None:
     """Ops-бот в личку специалисту/админу: клиент нажал «Позвать специалиста»."""
     try:
-        from sfrfr.integrations.amocrm.urls import (
-            admin_case_max_reply_url,
-            max_operator_reply_hint,
-        )
+        from sfrfr.integrations.amocrm.urls import max_operator_reply_hint
         from sfrfr.integrations.max.ops_client_label import (
             format_ops_client_block,
             lookup_ops_client_full_name,
         )
 
         full_name = lookup_ops_client_full_name(max_user_id=user_id, case_id=case_id)
-        admin = admin_case_max_reply_url(case_id) or ""
         text = (
             "Клиент ждёт ответа в MAX\n"
             f"{format_ops_client_block(max_user_id=user_id, full_name=full_name)}\n"
@@ -1693,7 +1689,6 @@ def _notify_staff_chat_docs(
         )
         crm_url = None
     try:
-        from sfrfr.integrations.amocrm.urls import admin_case_max_reply_url
         from sfrfr.integrations.max.ops_client_label import (
             format_ops_client_block,
             lookup_ops_client_full_name,
@@ -1729,7 +1724,6 @@ def _notify_ops_callback_request(
 ) -> None:
     """Личка ops: клиент оставил имя/телефон для обратного звонка."""
     try:
-        from sfrfr.integrations.amocrm.urls import admin_case_max_reply_url
         from sfrfr.integrations.max.ops_client_label import format_ops_client_block
 
         name = (full_name or "").strip() or "не указано"

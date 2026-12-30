@@ -466,6 +466,8 @@ export function AdminCabinet() {
   /** Подсказки DeepSeek — отдельно от busy отправки, иначе «Отправить в MAX» глушится. */
   const [suggestBusy, setSuggestBusy] = useState(false);
   const lastClientMessageIdRef = useRef<string | null>(null);
+  /** Однократное открытие дела по ссылке (без повтора при refresh токена Supabase). */
+  const adminDeepLinkBootRef = useRef(false);
   const suggestRepliesRef = useRef<() => Promise<void>>(async () => undefined);
   /** Антидребезг: dblclick / повторный клик не вызывает второй download/open. */
   const openSignedLockRef = useRef<Record<string, number>>({});
@@ -703,35 +705,29 @@ export function AdminCabinet() {
 
   useEffect(() => {
     if (!token || !me?.is_staff) return;
+    if (adminDeepLinkBootRef.current) return;
     const link = captureAdminDeepLink();
     if (!link?.caseId) return;
-    let cancelled = false;
+    adminDeepLinkBootRef.current = true;
+    const focusReply = Boolean(link.focusChat);
     void (async () => {
-      try {
-        await loadCases();
-      } catch {
-        // реестр подтянется повторно; дело важнее
-      }
-      if (cancelled) return;
-      setView("cases");
-      let ok = await openCase(link.caseId, { focusMaxReply: true });
-      if (!ok && !cancelled) {
-        await new Promise((resolve) => window.setTimeout(resolve, 1500));
-        if (!cancelled) {
-          ok = await openCase(link.caseId, { focusMaxReply: true });
+      let ok = await openCase(link.caseId, { focusMaxReply: focusReply });
+      if (!ok) {
+        try {
+          await loadCases();
+        } catch {
+          // реестр не блокирует повторное открытие дела
         }
+        await new Promise((resolve) => window.setTimeout(resolve, 400));
+        ok = await openCase(link.caseId, { focusMaxReply: focusReply });
       }
-      if (cancelled) return;
       if (ok) {
-        clearAdminDeepLinkStorage();
+        clearAdminDeepLink();
         return;
       }
-      clearAdminDeepLink();
+      adminDeepLinkBootRef.current = false;
       setView("cases");
     })();
-    return () => {
-      cancelled = true;
-    };
     // openCase замыкается на token/state — достаточно staff-сессии.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, me?.is_staff]);

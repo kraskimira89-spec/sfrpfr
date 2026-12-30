@@ -112,6 +112,8 @@ CALLBACK_LABELS: dict[str, str] = {
     "diag:yes": "Оформить диагностику 3 000 ₽",
     "diag:checklist": "Только памятка, без оплаты",
     "q:skip:email": "Пропустить e-mail",
+    "q:skip:middle_name": "Пропустить отчество",
+    "q:skip:problem": "Пропустить описание проблемы",
 }
 
 
@@ -209,6 +211,10 @@ def label_for_callback(payload: str) -> str:
         return CALLBACK_LABELS.get(raw, "Чек-лист")
     if raw.startswith("diag:"):
         return CALLBACK_LABELS.get(raw, "Выбор после анкеты")
+    if raw.startswith("intake:"):
+        return CALLBACK_LABELS.get(raw, "Шаг в диалоге с ботом")
+    if raw.startswith("q:exp:"):
+        return "Ответ про стаж (анкета)"
     if raw.startswith("q:skip:"):
         return CALLBACK_LABELS.get(raw, "Пропуск шага анкеты")
     if raw.startswith("confirm_web_login"):
