@@ -16,7 +16,6 @@ from sfrfr.integrations.amocrm.urls import (
     staff_max_login_url,
 )
 
-
 _CASE = "00000000-0000-4000-8000-0000000000ab"
 
 
