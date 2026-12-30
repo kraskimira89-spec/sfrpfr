@@ -42,6 +42,37 @@ class _SilentOps(MaxBotClient):
         return {"ok": True}
 
 
+def test_review_payload_within_max_limits_for_long_starter_post() -> None:
+    """HTTP 400 на VPS: 06-four-checks — clipboard >2048 и превью >3000 байт."""
+    import json
+    from pathlib import Path
+
+    from sfrfr.integrations.max.channel_drafts import (
+        _MAX_CLIPBOARD_PAYLOAD_BYTES,
+        _MAX_REVIEW_MESSAGE_BYTES,
+        ChannelDraft,
+        format_review_message,
+        review_keyboard,
+    )
+
+    posts = json.loads(
+        Path("scripts/assets/max-channel/starter-posts.json").read_text(encoding="utf-8")
+    )
+    post = next(p for p in posts if p.get("id") == "06-four-checks")
+    draft = ChannelDraft(
+        id="06-four-checks",
+        text=str(post["text"]),
+        source_id="06-four-checks",
+        cta_kind=str(post.get("cta_kind") or ""),
+        cta_label=str(post.get("cta_label") or ""),
+    )
+    clip = review_keyboard(draft)[0]["payload"]["buttons"][1][0]["payload"]
+    review = format_review_message(draft)
+    assert len(clip.encode("utf-8")) <= _MAX_CLIPBOARD_PAYLOAD_BYTES
+    assert len(review.encode("utf-8")) <= _MAX_REVIEW_MESSAGE_BYTES
+    assert post["text"][:80] in clip
+
+
 def test_parse_and_keyboard() -> None:
     store = ChannelDraftStore(_draft_path())
     draft = store.create(text="Текст поста", source_id="07-no-calc", draft_id="abc123")

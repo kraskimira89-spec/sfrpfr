@@ -235,11 +235,24 @@ def parse_draft_callback(payload: str) -> tuple[str, str] | None:
     return action, draft_id
 
 
+# Лимиты MAX API: длинный clipboard и тяжёлое превью дают HTTP 400 (06-four-checks, 2026-09).
+_MAX_REVIEW_MESSAGE_BYTES = 3000
+_MAX_CLIPBOARD_PAYLOAD_BYTES = 2048
+_TRUNC_SUFFIX = "\n…"
+
+
+def _truncate_utf8_bytes(text: str, max_bytes: int) -> str:
+    raw = (text or "").encode("utf-8")
+    if len(raw) <= max_bytes:
+        return text
+    reserve = len(_TRUNC_SUFFIX.encode("utf-8"))
+    chunk = raw[: max(max_bytes - reserve, 0)]
+    return chunk.decode("utf-8", errors="ignore") + _TRUNC_SUFFIX
+
+
 def review_keyboard(draft: ChannelDraft) -> list[dict[str, Any]]:
     """Кнопки: Опубликовать | Скопировать текст | Прислать правку."""
-    text_for_clip = draft.text
-    if len(text_for_clip.encode("utf-8")) > 4000:
-        text_for_clip = text_for_clip[:3500] + "\n…"
+    text_for_clip = _truncate_utf8_bytes(draft.text, _MAX_CLIPBOARD_PAYLOAD_BYTES)
     rows: list[list[dict[str, Any]]] = [
         [
             {
@@ -267,17 +280,20 @@ def review_keyboard(draft: ChannelDraft) -> list[dict[str, Any]]:
     return [{"type": "inline_keyboard", "payload": {"buttons": rows}}]
 
 
-def format_review_message(draft: ChannelDraft) -> str:
+def _format_review_message_with_body(draft: ChannelDraft, body: str) -> str:
     lines = [
         "Черновик поста в клиентский канал",
         f"id: `{draft.id}`"
         + (f" (источник: {draft.source_id})" if draft.source_id else ""),
         "",
         "—" * 12,
-        draft.text,
+        body,
         "—" * 12,
         "",
     ]
+    if body != draft.text:
+        lines.append("(в превью обрезано; полный текст — кнопка «Скопировать текст»)")
+        lines.append("")
     if draft.cta_label or draft.cta_kind:
         if draft.cta_kind == "url" and draft.cta_url:
             lines.append(
@@ -300,6 +316,18 @@ def format_review_message(draft: ChannelDraft) -> str:
         ]
     )
     return "\n".join(lines)
+
+
+def format_review_message(draft: ChannelDraft) -> str:
+    body = draft.text
+    msg = _format_review_message_with_body(draft, body)
+    while len(msg.encode("utf-8")) > _MAX_REVIEW_MESSAGE_BYTES and body:
+        body = _truncate_utf8_bytes(
+            body,
+            max(80, len(body.encode("utf-8")) - 400),
+        )
+        msg = _format_review_message_with_body(draft, body)
+    return msg
 
 
 def looks_like_channel_post(text: str) -> bool:
