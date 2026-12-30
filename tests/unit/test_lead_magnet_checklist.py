@@ -40,6 +40,26 @@ def test_is_lead_magnet_request_phrases() -> None:
     assert not is_lead_magnet_request("дорого")
 
 
+def test_menu_memo_button_shows_memo_screen(tmp_path, monkeypatch) -> None:
+    from test_max_intake import _cb, _setup
+
+    from sfrfr.integrations.max.handler import handle_max_update
+    from sfrfr.integrations.max.questionnaire import MENU_MEMO
+
+    bot = _setup(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        "sfrfr.integrations.max.handler._client_has_pdn_consent",
+        lambda _uid: True,
+    )
+    handle_max_update(_cb(44, "start_dialog"), bot=bot)
+    result = handle_max_update(_cb(44, MENU_MEMO), bot=bot)
+    assert result.action == "lead_magnet_checklist"
+    assert bot.sent
+    text = bot.sent[-1][1]
+    assert "ИЛС" in text
+    assert "Открыть памятку PDF" in str(bot.attachments[-1])
+
+
 def test_max_handler_sends_lead_magnet_checklist(tmp_path, monkeypatch) -> None:
     from pathlib import Path
 

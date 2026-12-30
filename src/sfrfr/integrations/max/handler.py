@@ -784,7 +784,7 @@ def _reply_need_start(
     chat_id: int | str | None,
     welcome_text: str | None = None,
 ) -> MaxHandleResult:
-    """Первый контакт: согласие один раз, иначе приветствие частями."""
+    """Первый контакт: согласие один раз, иначе одно приветствие с кнопками."""
     if not _client_has_pdn_consent(user_id):
         return _reply_consent_gate(bot, user_id=user_id, chat_id=chat_id)
     return _handle_bot_start(
@@ -2483,14 +2483,13 @@ def _handle_questionnaire_or_menu(
             ok=True, action="menu_upload", case_id=case_id, reply=q.MENU_UPLOAD_TEXT
         )
     if callback == q.MENU_MEMO:
-        from sfrfr.integrations.max.checklist_offer import memo_screen_keyboard
-        from sfrfr.services.lead_magnet_checklist import build_memo_screen_message
+        from sfrfr.integrations.max.checklist_offer import show_memo_screen
 
         salutation: str | None = None
         if rec is not None:
             salutation = (rec.max_first_name or "").strip() or None
-        body = build_memo_screen_message(name=salutation)
-        _q_reply(body, memo_screen_keyboard())
+        body, kb = show_memo_screen(name=salutation)
+        _q_reply(body, kb)
         return MaxHandleResult(
             ok=True, action="lead_magnet_checklist", case_id=case_id, reply=body
         )
@@ -4159,16 +4158,13 @@ def handle_max_update(
         )
         return MaxHandleResult(ok=True, action="cabinet_links", case_id=case_id, reply=reply)
 
-    from sfrfr.integrations.max.checklist_offer import memo_screen_keyboard
-    from sfrfr.services.lead_magnet_checklist import (
-        build_memo_screen_message,
-        is_lead_magnet_request,
-    )
+    from sfrfr.integrations.max.checklist_offer import show_memo_screen
+    from sfrfr.services.lead_magnet_checklist import is_lead_magnet_request
 
     if is_lead_magnet_request(text):
         if intake is None:
             intake = get_intake_store().upsert_started(user_id)
-        reply = build_memo_screen_message(name=display_name)
+        reply, memo_kb = show_memo_screen(name=display_name)
         lm_case_id = _chat_case_id(
             user_id,
             preferred=(intake.case_id if intake else None)
@@ -4179,7 +4175,7 @@ def handle_max_update(
             user_id=user_id,
             chat_id=chat_id,
             text=reply,
-            attachments=memo_screen_keyboard(),
+            attachments=memo_kb,
             case_id=lm_case_id,
         )
         return MaxHandleResult(

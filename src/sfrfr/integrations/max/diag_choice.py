@@ -339,11 +339,10 @@ def handle(
 
     if pl == CHECKLIST:
         clear_pending(rec)
-        from sfrfr.integrations.max.checklist_offer import memo_screen_keyboard
-        from sfrfr.services.lead_magnet_checklist import build_memo_screen_message
+        from sfrfr.integrations.max.checklist_offer import show_memo_screen
 
-        body = build_memo_screen_message()
-        reply(body, memo_screen_keyboard())
+        body, kb = show_memo_screen()
+        reply(body, kb)
         log_event("Выбор: только памятка, без оплаты")
         return "diag_checklist", body
 

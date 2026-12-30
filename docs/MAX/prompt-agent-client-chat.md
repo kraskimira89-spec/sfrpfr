@@ -6,6 +6,8 @@
 **Госуслуги/ИЛС:** `scripts/assets/copy/documents-checklist.md`, `/blog/kak-zakazat-vypisku-ils/`.  
 **Список документов в боте:** `DOCS_INFO_TEXT` в `src/sfrfr/integrations/max/intake.py` (экран `/documents`).
 
+**Памятка / чек-лист:** один экран `checklist_offer.show_memo_screen` (кнопка «Памятка и чек-лист» после «Начать», `/checklist`, «Только памятка, без оплаты») — короткий текст, без стены URL в чате; PDF и почта — кнопками.
+
 Скопируйте блок ниже в настройки агента или держите синхрон с кодом.
 
 ---
