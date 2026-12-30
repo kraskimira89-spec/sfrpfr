@@ -3726,7 +3726,12 @@ def handle_max_update(
         from sfrfr.integrations.max.case_chat_log import format_button_press
 
         press_text = format_button_press(callback)
-        if intake_early is not None and not _case_id_for_max_user(user_id):
+        if (
+            intake_early is not None
+            and _should_notify_ops_callback(callback)
+            and _supabase_configured()
+            and not _case_id_for_max_user(user_id)
+        ):
             try:
                 _ensure_case_for_intake(
                     user_id=user_id,
