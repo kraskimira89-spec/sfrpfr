@@ -198,10 +198,10 @@ class Settings(BaseSettings):
     ops_notify_email: str = "proverkastaza@yandex.ru"
     cabinet_public_url: str = "https://cabinet.proverkastaza.ru"
     admin_public_url: str = "https://admin.proverkastaza.ru"
-  # UUID сотрудника Supabase Auth — expert_user_id для новых дел (STAFF_DEFAULT_EXPERT_USER_ID)
-  staff_default_expert_user_id: str | None = None
-  # MAX user_id руководителей (через запятую) — подтверждение входа сотрудников
-  staff_login_approver_max_user_ids: str = ""
+    # UUID сотрудника Supabase Auth — expert_user_id для новых дел (STAFF_DEFAULT_EXPERT_USER_ID)
+    staff_default_expert_user_id: str | None = None
+    # MAX user_id руководителей (через запятую) — подтверждение входа сотрудников
+    staff_login_approver_max_user_ids: str = ""
     # chat_id диалогов руководителей (через запятую); доп. к личкам, не вместо них
     staff_login_approver_max_chat_ids: str = ""
     # Единственный специалист (пока): личка ops-бота. Телефон — для справки в docs/ops.

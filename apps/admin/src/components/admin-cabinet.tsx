@@ -469,6 +469,7 @@ export function AdminCabinet() {
   const lastClientMessageIdRef = useRef<string | null>(null);
   /** Однократное открытие дела по ссылке (без повтора при refresh токена Supabase). */
   const adminDeepLinkBootRef = useRef(false);
+  const defaultAssignDoneRef = useRef(false);
   const suggestRepliesRef = useRef<() => Promise<void>>(async () => undefined);
   /** Антидребезг: dblclick / повторный клик не вызывает второй download/open. */
   const openSignedLockRef = useRef<Record<string, number>>({});
@@ -567,10 +568,11 @@ export function AdminCabinet() {
     return () => data.subscription.unsubscribe();
   }, [supabase]);
 
-  const loadMe = useCallback(async () => {
-    if (!token) return;
+  const loadMe = useCallback(async (): Promise<Me | null> => {
+    if (!token) return null;
     const profile = await apiFetch<Me>("/api/portal/me", token);
     setMe(profile);
+    return profile;
   }, [token]);
 
   const loadDashboard = useCallback(async () => {
@@ -610,18 +612,38 @@ export function AdminCabinet() {
     [token, q, filterPipeline, filterChannel, filterPackage, registryQueue],
   );
 
+  const assignUnassignedExpertOnce = useCallback(
+    async (profile: Me) => {
+      if (!token || defaultAssignDoneRef.current) return;
+      if (profile.role !== "admin" && profile.role !== "operator") return;
+      defaultAssignDoneRef.current = true;
+      try {
+        const res = await apiFetch<{ updated: number }>(
+          "/api/portal/admin/cases/assign-unassigned-expert",
+          token,
+          { method: "POST", body: JSON.stringify({}) },
+        );
+        if (res.updated > 0) await loadCases();
+      } catch {
+        defaultAssignDoneRef.current = false;
+      }
+    },
+    [token, loadCases],
+  );
+
   useEffect(() => {
     if (!token) return;
     void (async () => {
       try {
-        await loadMe();
+        const profile = await loadMe();
         await loadDashboard();
         await loadCases();
+        if (profile) await assignUnassignedExpertOnce(profile);
       } catch {
         setNotice("Нет доступа или API недоступен.");
       }
     })();
-  }, [token, loadMe, loadDashboard, loadCases]);
+  }, [token, loadMe, loadDashboard, loadCases, assignUnassignedExpertOnce]);
 
   async function openCase(caseId: string, opts?: { focusMaxReply?: boolean }): Promise<boolean> {
     if (!token) return false;
@@ -2498,7 +2520,6 @@ export function AdminCabinet() {
           onSearch={() => void loadCases()}
           onOpen={(id) => void openCase(id)}
           onWriteMax={(id) => void openCase(id, { focusMaxReply: true })}
-          onTake={(id) => void takeCase(id)}
           onSuggest={(id) => void suggestStep(id, { openCaseView: true })}
           onRequestDocs={(id) => void requestDocsFor(id)}
           onMarkTest={(id, isTest) => void markTest(id, isTest)}

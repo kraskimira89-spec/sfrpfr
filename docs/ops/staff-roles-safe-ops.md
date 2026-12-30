@@ -51,3 +51,10 @@ alter table public.staff_roles
 `operator` / `expert` / `admin` (UI: Оператор приёма / Специалист / Администратор).
 
 Расширенная модель (manager, finance_admin, observer) — отдельный этап P1.
+
+## Ответственный по умолчанию (реестр)
+
+На VPS в `/opt/sfrfr/.env` (не в git):
+
+- `STAFF_DEFAULT_EXPERT_USER_ID` — UUID из `GET /api/portal/me` (`user_id`) сотрудника, которому назначаются **новые** дела при создании в БД.
+- При первом заходе **admin/operator** в реестр API один раз вызывает `POST /api/portal/admin/cases/assign-unassigned-expert` и проставляет `expert_user_id` всем делам без ответственного (по умолчанию — текущий пользователь).

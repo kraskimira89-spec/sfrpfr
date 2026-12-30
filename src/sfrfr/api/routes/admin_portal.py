@@ -23,6 +23,7 @@ from fastapi import (
 from sfrfr.api.routes.portal import _client_documents
 from sfrfr.api.schemas.admin import (
     AssignExpertRequest,
+    AssignUnassignedExpertRequest,
     CancelOrderRequest,
     CaseArchivePrepUpdate,
     CaseCloseRequest,
@@ -1859,6 +1860,19 @@ def update_case_flags(
     repo.require_case(principal, case_id)
     updated = repo.update_case_flags(case_id, principal.user_id, is_test=payload.is_test)
     return {"id": str(updated.get("id") or case_id), "is_test": bool(updated.get("is_test"))}
+
+
+@router.post("/admin/cases/assign-unassigned-expert")
+def assign_unassigned_expert(
+    payload: AssignUnassignedExpertRequest = Body(default_factory=AssignUnassignedExpertRequest),
+    principal: Principal = Depends(require_staff),
+) -> dict[str, int]:
+    if principal.role not in (StaffRole.OPERATOR, StaffRole.ADMIN):
+        raise HTTPException(status_code=403, detail="operator or admin role required")
+    expert_id = (payload.expert_user_id or "").strip() or principal.user_id
+    repo = _repo()
+    updated = repo.assign_unassigned_expert(expert_id, principal.user_id)
+    return {"updated": updated}
 
 
 @router.patch("/admin/cases/{case_id}/assign-expert")
