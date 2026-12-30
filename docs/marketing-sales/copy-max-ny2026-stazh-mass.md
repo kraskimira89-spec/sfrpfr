@@ -2,7 +2,7 @@
 
 **Код шаблона (admin / гейт):** `marketing_ny2026_stazh_docs`  
 **Тип:** маркетинговое сообщение — только клиенты с `marketing_consent=granted` в MAX.  
-**Картинка открытки:** `assets/max-newyear-stazh-postcard-2026.png` (приложить к первому сообщению, если MAX поддерживает изображение в рассылке).
+**Картинка открытки:** [`assets/max-newyear-stazh-postcard-2026.png`](assets/max-newyear-stazh-postcard-2026.png) (1200×630; исходник вёрстки — `assets/max-newyear-stazh-postcard-2026.html`; пересборка PNG: `python tools/render_ny2026_postcard_png.py`).
 
 ---
 
