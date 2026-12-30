@@ -235,10 +235,18 @@ def parse_draft_callback(payload: str) -> tuple[str, str] | None:
     return action, draft_id
 
 
-# Лимиты MAX API: длинный clipboard и тяжёлое превью дают HTTP 400 (06-four-checks, 2026-09).
+# Лимиты MAX API: clipboard payload ≤1024 символов (proto.payload); длинное превью — 400.
 _MAX_REVIEW_MESSAGE_BYTES = 3000
-_MAX_CLIPBOARD_PAYLOAD_BYTES = 2048
+_MAX_CLIPBOARD_PAYLOAD_CHARS = 1024
 _TRUNC_SUFFIX = "\n…"
+
+
+def _truncate_chars(text: str, max_chars: int) -> str:
+    body = text or ""
+    if len(body) <= max_chars:
+        return body
+    reserve = len(_TRUNC_SUFFIX)
+    return body[: max(max_chars - reserve, 0)] + _TRUNC_SUFFIX
 
 
 def _truncate_utf8_bytes(text: str, max_bytes: int) -> str:
@@ -252,7 +260,7 @@ def _truncate_utf8_bytes(text: str, max_bytes: int) -> str:
 
 def review_keyboard(draft: ChannelDraft) -> list[dict[str, Any]]:
     """Кнопки: Опубликовать | Скопировать текст | Прислать правку."""
-    text_for_clip = _truncate_utf8_bytes(draft.text, _MAX_CLIPBOARD_PAYLOAD_BYTES)
+    text_for_clip = _truncate_chars(draft.text, _MAX_CLIPBOARD_PAYLOAD_CHARS)
     rows: list[list[dict[str, Any]]] = [
         [
             {

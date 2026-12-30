@@ -48,7 +48,7 @@ def test_review_payload_within_max_limits_for_long_starter_post() -> None:
     from pathlib import Path
 
     from sfrfr.integrations.max.channel_drafts import (
-        _MAX_CLIPBOARD_PAYLOAD_BYTES,
+        _MAX_CLIPBOARD_PAYLOAD_CHARS,
         _MAX_REVIEW_MESSAGE_BYTES,
         ChannelDraft,
         format_review_message,
@@ -68,7 +68,7 @@ def test_review_payload_within_max_limits_for_long_starter_post() -> None:
     )
     clip = review_keyboard(draft)[0]["payload"]["buttons"][1][0]["payload"]
     review = format_review_message(draft)
-    assert len(clip.encode("utf-8")) <= _MAX_CLIPBOARD_PAYLOAD_BYTES
+    assert len(clip) <= _MAX_CLIPBOARD_PAYLOAD_CHARS
     assert len(review.encode("utf-8")) <= _MAX_REVIEW_MESSAGE_BYTES
     assert post["text"][:80] in clip
 
