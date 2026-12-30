@@ -7,6 +7,12 @@
 Ops: `docs/ops/max-channel-chat-id.md`  
 Сегмент (Launchi): `docs/marketing-sales/research-launchi-max-1000-subscribers.md`
 
+## Редакторский канон (2026-12)
+
+**Короткие посты:** 1 пост = 1 проблема = 1 действие. Не склеивать несколько шагов в одну простыню — каждый шаг = отдельный `id` в `starter-posts.json` и слот в `daily-queue.json`.
+
+Подробно: `docs/marketing-sales/playbook-max-channel-month-2026-08.md` (раздел «Формат поста»).
+
 ## Файлы
 
 | Файл | Назначение |
