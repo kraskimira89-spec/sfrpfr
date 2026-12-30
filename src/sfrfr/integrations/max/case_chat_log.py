@@ -91,15 +91,18 @@ CALLBACK_LABELS: dict[str, str] = {
     "max:doc:type:other": "Другое",
     "max:doc:confirm:yes": "Да, правильно (тип документа)",
     "max:doc:confirm:no": "Нет, другой документ",
-    "max:doc:done": "Документы загружены",
+    "max:doc:done": "Это все документы",
+    "diag:detail_yes": "Да, подробный разбор",
+    "diag:detail_no": "Пока нет",
     # Меню после создания дела (кнопки под приветствием бота).
     "menu:upload": "Загрузить документы",
+    "menu:memo": "Памятка и чек-лист",
     "menu:docs": "Какие документы нужны",
     "menu:status": "Статус моего дела",
     "menu:operator": CALLBACK_REQUEST_LABEL,
     # Чек-лист «Как самому проверить стаж».
-    "lm:send": "Получить чек-лист на почту",
-    "lm:have": "Чек-лист уже есть",
+    "lm:send": "Получить на почту",
+    "lm:have": "Памятка уже есть",
     "lm:cancel": "Чек-лист не нужен",
     "lm:use_known": "Отправить чек-лист на известный e-mail",
     "lm:change_email": "Изменить e-mail для чек-листа",
@@ -107,8 +110,10 @@ CALLBACK_LABELS: dict[str, str] = {
     "lm:fmt:docx": "Чек-лист в Word",
     # После анкеты: диагностика / чек-лист.
     "diag:yes": "Оформить диагностику 3 000 ₽",
-    "diag:checklist": "Пока чек-лист",
+    "diag:checklist": "Только памятка, без оплаты",
     "q:skip:email": "Пропустить e-mail",
+    "q:skip:middle_name": "Пропустить отчество",
+    "q:skip:problem": "Пропустить описание проблемы",
 }
 
 
@@ -206,6 +211,10 @@ def label_for_callback(payload: str) -> str:
         return CALLBACK_LABELS.get(raw, "Чек-лист")
     if raw.startswith("diag:"):
         return CALLBACK_LABELS.get(raw, "Выбор после анкеты")
+    if raw.startswith("intake:"):
+        return CALLBACK_LABELS.get(raw, "Шаг в диалоге с ботом")
+    if raw.startswith("q:exp:"):
+        return "Ответ про стаж (анкета)"
     if raw.startswith("q:skip:"):
         return CALLBACK_LABELS.get(raw, "Пропуск шага анкеты")
     if raw.startswith("confirm_web_login"):
@@ -233,6 +242,12 @@ def format_button_press(payload: str) -> str:
         return "Клиент запросил код входа в кабинет"
     if raw.startswith("confirm_web_login"):
         return "Клиент подтвердил вход на сайт из MAX"
+    if raw == "diag:detail_yes":
+        return "Клиент нажал «Да, подробный разбор»"
+    if raw == "diag:detail_no":
+        return "Клиент нажал «Пока нет»"
+    if raw == "max:doc:done":
+        return "Клиент нажал «Это все документы»"
     if raw == "max:doc:confirm:yes":
         return "Клиент подтвердил тип документа кнопкой «Да»"
     if raw == "max:doc:confirm:no":

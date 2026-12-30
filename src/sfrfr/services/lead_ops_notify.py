@@ -10,7 +10,7 @@ from sfrfr.utils.case_display import case_catalog_code
 
 logger = logging.getLogger(__name__)
 
-_STAFF_CHAT_LINK_LABEL = "Открыть чат в кабинете сотрудника"
+_STAFF_CHAT_LINK_LABEL = "Посмотреть в чате"
 
 
 def _channel_label_ru(channel: str) -> str:
@@ -31,6 +31,23 @@ def staff_case_chat_url(case_id: str) -> str | None:
     from sfrfr.integrations.amocrm.urls import admin_case_max_reply_url
 
     return admin_case_max_reply_url(case_id)
+
+
+def staff_case_chat_link_attachments(
+    case_id: str | None,
+) -> list[dict[str, Any]] | None:
+    """Кнопка link в MAX ops — точный URL дела, не голый домен admin."""
+    cid = (case_id or "").strip()
+    if len(cid) < 32:
+        return None
+    url = staff_case_chat_url(cid)
+    if not url:
+        return None
+    from sfrfr.integrations.max.client import inline_buttons_keyboard
+
+    return inline_buttons_keyboard(
+        [[{"type": "link", "text": _STAFF_CHAT_LINK_LABEL, "url": url}]]
+    )
 
 
 def build_lead_notify_text(

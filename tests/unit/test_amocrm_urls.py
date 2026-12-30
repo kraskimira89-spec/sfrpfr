@@ -16,13 +16,18 @@ from sfrfr.integrations.amocrm.urls import (
     staff_max_login_url,
 )
 
+_CASE = "00000000-0000-4000-8000-0000000000ab"
+
 
 def test_admin_case_url(monkeypatch) -> None:
     monkeypatch.setenv("ADMIN_PUBLIC_URL", "https://admin.example")
     from sfrfr.core.config import get_settings
 
     get_settings.cache_clear()
-    assert admin_case_url("abc") == "https://admin.example/c/abc?view=cases"
+    assert (
+        admin_case_url(_CASE)
+        == f"https://admin.example/c/{_CASE}?case={_CASE}&view=cases"
+    )
     get_settings.cache_clear()
 
 
@@ -31,8 +36,25 @@ def test_admin_case_max_reply_url(monkeypatch) -> None:
     from sfrfr.core.config import get_settings
 
     get_settings.cache_clear()
-    assert admin_case_max_reply_url("abc") == "https://admin.example/c/abc?view=cases&focus=chat"
-    assert max_dialog_url("abc") == "https://admin.example/c/abc?view=cases&focus=chat"
+    want = f"https://admin.example/c/{_CASE}?case={_CASE}&view=cases&focus=chat"
+    assert admin_case_max_reply_url(_CASE) == want
+    assert max_dialog_url(_CASE) == want
+    get_settings.cache_clear()
+
+
+def test_admin_urls_ignore_trailing_path_in_public_url(monkeypatch) -> None:
+    """ADMIN_PUBLIC_URL с ?view=cases не должен ломать /c/{uuid}."""
+    monkeypatch.setenv("ADMIN_PUBLIC_URL", "https://admin.example/?view=cases")
+    from sfrfr.core.config import get_settings
+
+    get_settings.cache_clear()
+    uid = "00000000-0000-4000-8000-000000000099"
+    link = admin_case_max_reply_url(uid)
+    assert link is not None
+    assert link.startswith("https://admin.example/c/")
+    assert f"case={uid}" in link
+    assert "focus=chat" in link
+    assert "/?view=cases/c/" not in link
     get_settings.cache_clear()
 
 

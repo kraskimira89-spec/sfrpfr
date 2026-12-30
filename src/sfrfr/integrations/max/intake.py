@@ -656,6 +656,8 @@ def problem_keyboard() -> list[dict[str, Any]]:
 
 def docs_request_keyboard() -> list[dict[str, Any]]:
     """Старт чата: сразу документы, без квалификации «для кого»."""
+    from sfrfr.integrations.max.questionnaire import MENU_MEMO, MENU_MEMO_LABEL
+
     return inline_buttons_keyboard(
         [
             [
@@ -670,6 +672,13 @@ def docs_request_keyboard() -> list[dict[str, Any]]:
                     "type": "callback",
                     "text": "Что прислать по трудовой",
                     "payload": "intake:docs:stazh",
+                }
+            ],
+            [
+                {
+                    "type": "callback",
+                    "text": MENU_MEMO_LABEL,
+                    "payload": MENU_MEMO,
                 }
             ],
         ]

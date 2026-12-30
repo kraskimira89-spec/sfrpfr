@@ -14,11 +14,12 @@ def test_same_snippet_is_not_sent_twice() -> None:
     assert should_send_ping(key="u:c", fingerprint="другой текст", seen=seen)
 
 
-def test_ping_text_is_short_and_has_chat_link() -> None:
+def test_ping_text_is_short_without_raw_url() -> None:
     url = "https://admin.example/c/abc?view=cases&focus=chat"
     text = build_client_ping(who="MAX 7", snippet="не учли стаж " * 30, staff_url=url)
-    assert text.startswith("Сообщение: MAX 7")
-    assert url in text
+    assert text.startswith("MAX 7")
+    assert "http" not in text
+    assert "не учли стаж" in text
     assert len(text) < 400
     reset_staff_ping_cache()
 
@@ -36,10 +37,10 @@ def test_free_text_pings_staff_once(tmp_path, monkeypatch) -> None:
     from sfrfr.core.config import get_settings
 
     get_settings.cache_clear()
-    sent: list[str] = []
+    sent: list[tuple[str, dict]] = []
     monkeypatch.setattr(
         "sfrfr.integrations.max.handler._fanout_ops_text",
-        lambda text, **_k: sent.append(text) or {"ok": True},
+        lambda text, **kw: sent.append((text, kw)) or {"ok": True},
     )
     monkeypatch.setattr(
         "sfrfr.services.lead_ops_notify.notify_ops_new_lead",
@@ -50,6 +51,9 @@ def test_free_text_pings_staff_once(tmp_path, monkeypatch) -> None:
     handle_max_update(_msg(41, "не учли стаж, вот телефон"), bot=bot)
     handle_max_update(_msg(41, "не учли стаж, вот телефон"), bot=bot)
     assert len(sent) == 1
-    assert "не учли стаж" in sent[0]
-    assert "focus=chat" in sent[0] or "/c/" in sent[0]
+    body, kw = sent[0]
+    assert "не учли стаж" in body
+    assert "http" not in body
+    attachments = kw.get("attachments") or []
+    assert attachments and "focus=chat" in str(attachments[0])
     reset_staff_ping_cache()

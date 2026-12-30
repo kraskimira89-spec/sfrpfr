@@ -42,8 +42,10 @@ EXPERIENCE_LABELS: dict[str, str] = {
 
 MENU_UPLOAD = "menu:upload"
 MENU_DOCS = "menu:docs"
+MENU_MEMO = "menu:memo"
 MENU_STATUS = "menu:status"
 MENU_OPERATOR = "menu:operator"
+MENU_MEMO_LABEL = "Памятка и чек-лист"
 
 PROBLEM_MAX_LEN = 2000
 NAME_MAX_LEN = 60
@@ -306,6 +308,7 @@ def menu_keyboard() -> list[dict[str, Any]]:
         [
             [{"type": "callback", "text": "Загрузить документы", "payload": MENU_UPLOAD}],
             [{"type": "callback", "text": "Какие документы нужны", "payload": MENU_DOCS}],
+            [{"type": "callback", "text": MENU_MEMO_LABEL, "payload": MENU_MEMO}],
             [{"type": "callback", "text": "Статус моего дела", "payload": MENU_STATUS}],
             [
                 {

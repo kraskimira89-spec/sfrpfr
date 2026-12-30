@@ -27,6 +27,10 @@ CHECKLIST_TITLE = "Как самому проверить стаж"
 CALLBACK_PREFIX = "lm:"
 SEND = "lm:send"
 HAVE = "lm:have"
+SEND_LABEL = "Получить на почту"
+HAVE_LABEL = "Памятка уже есть"
+UPLOAD_MEMO_LABEL = "Прислать файлы в чат"
+PDF_LINK_LABEL = "Открыть памятку PDF"
 USE_KNOWN = "lm:use_known"
 CHANGE_EMAIL = "lm:change_email"
 CANCEL = "lm:cancel"
@@ -61,9 +65,32 @@ def offer_keyboard() -> list[dict[str, Any]]:
     return inline_buttons_keyboard(
         [
             [
-                {"type": "callback", "text": "Получить на почту", "payload": SEND},
-                {"type": "callback", "text": "Уже есть", "payload": HAVE},
+                {"type": "callback", "text": SEND_LABEL, "payload": SEND},
+                {"type": "callback", "text": HAVE_LABEL, "payload": HAVE},
             ]
+        ]
+    )
+
+
+def show_memo_screen(*, name: str | None = None) -> tuple[str, list[dict[str, Any]]]:
+    """Канонический экран «Памятка»: текст + кнопки (/checklist, menu:memo, diag)."""
+    from sfrfr.services.lead_magnet_checklist import build_memo_screen_message
+
+    return build_memo_screen_message(name=name), memo_screen_keyboard()
+
+
+def memo_screen_keyboard() -> list[dict[str, Any]]:
+    """Экран памятки: загрузка, PDF, почта."""
+    from sfrfr.integrations.max.questionnaire import MENU_UPLOAD
+
+    return inline_buttons_keyboard(
+        [
+            [{"type": "callback", "text": UPLOAD_MEMO_LABEL, "payload": MENU_UPLOAD}],
+            [{"type": "link", "text": PDF_LINK_LABEL, "url": LEAD_MAGNET_PDF_URL}],
+            [
+                {"type": "callback", "text": SEND_LABEL, "payload": SEND},
+                {"type": "callback", "text": HAVE_LABEL, "payload": HAVE},
+            ],
         ]
     )
 

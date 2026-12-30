@@ -21,13 +21,14 @@ _STEP_KEY = "_diag_step"
 OFFER_VERSION = "offer-2026-09-09"
 
 OFFER_TEXT = (
-    "По ответам анкеты можно выбрать следующий шаг.\n\n"
-    "Есть два пути: начать самостоятельно по бесплатному чек-листу "
-    "или оформить диагностику — сверку документов и письменный план.\n"
-    "Стоимость диагностики — 3 000 рублей. "
+    "По документам и вашему описанию можно выбрать следующий шаг.\n\n"
+    "Диагностика — сверка комплекта и письменный план за 3 000 ₽ "
+    "или пока только бесплатная памятка по документам.\n"
     "Решение по пенсии принимает только СФР.\n\n"
-    "Оформляем диагностику или пока остановимся на чек-листе?"
+    "Что удобнее сейчас?"
 )
+
+CHECKLIST_BUTTON_LABEL = "Только памятка, без оплаты"
 
 CONFIRM_TEXT = (
     "Спасибо. Оформляем диагностику документов. Стоимость — 3 000 рублей.\n"
@@ -152,7 +153,7 @@ def offer_keyboard() -> list[dict[str, Any]]:
             [
                 {
                     "type": "callback",
-                    "text": "Пока чек-лист",
+                    "text": CHECKLIST_BUTTON_LABEL,
                     "payload": CHECKLIST,
                 }
             ],
@@ -338,11 +339,12 @@ def handle(
 
     if pl == CHECKLIST:
         clear_pending(rec)
-        from sfrfr.integrations.max import checklist_offer
+        from sfrfr.integrations.max.checklist_offer import show_memo_screen
 
-        reply(checklist_offer.OFFER_TEXT, checklist_offer.offer_keyboard())
-        log_event("Выбор после анкеты: пока чек-лист")
-        return "diag_checklist", checklist_offer.OFFER_TEXT
+        body, kb = show_memo_screen()
+        reply(body, kb)
+        log_event("Выбор: только памятка, без оплаты")
+        return "diag_checklist", body
 
     if pl == brief.DETAIL_NO:
         brief.mark_detail_consent(rec, wants=False)

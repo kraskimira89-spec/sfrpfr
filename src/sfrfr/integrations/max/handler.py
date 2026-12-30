@@ -524,6 +524,21 @@ def _ack_message_callback(
         logger.debug("max_answer_callback failed id=%s err=%s", cid, exc)
 
 
+def _should_notify_ops_callback(payload: str) -> bool:
+    raw = (payload or "").strip()
+    if not raw or raw == "intake:back":
+        return False
+    if raw.startswith(
+        ("intake:", "diag:", "lm:", "menu:", "max:doc:", "q:", "offer:", "funnel:")
+    ):
+        return True
+    if raw in {"start_dialog", "pdn_consent:no", "get_login_code"}:
+        return True
+    if raw.startswith("marketing_consent:") or raw.startswith("review:"):
+        return True
+    return False
+
+
 def _callback_ack_notification(payload: str) -> str:
     low = (payload or "").strip().lower()
     if low.startswith("intake:docs") or low in {"intake:docs_info", "intake:restart"}:
@@ -769,7 +784,7 @@ def _reply_need_start(
     chat_id: int | str | None,
     welcome_text: str | None = None,
 ) -> MaxHandleResult:
-    """Первый контакт: согласие один раз, иначе приветствие частями."""
+    """Первый контакт: согласие один раз, иначе одно приветствие с кнопками."""
     if not _client_has_pdn_consent(user_id):
         return _reply_consent_gate(bot, user_id=user_id, chat_id=chat_id)
     return _handle_bot_start(
@@ -1252,27 +1267,28 @@ def _fanout_ops_text(
 def _notify_ops_max_operator(*, user_id: str, case_id: str, crm_url: str | None) -> None:
     """Ops-бот в личку специалисту/админу: клиент нажал «Позвать специалиста»."""
     try:
-        from sfrfr.integrations.amocrm.urls import (
-            admin_case_max_reply_url,
-            max_operator_reply_hint,
-        )
+        from sfrfr.integrations.amocrm.urls import max_operator_reply_hint
         from sfrfr.integrations.max.ops_client_label import (
             format_ops_client_block,
             lookup_ops_client_full_name,
         )
 
         full_name = lookup_ops_client_full_name(max_user_id=user_id, case_id=case_id)
-        admin = admin_case_max_reply_url(case_id) or ""
         text = (
             "Клиент ждёт ответа в MAX\n"
             f"{format_ops_client_block(max_user_id=user_id, full_name=full_name)}\n"
-            f"Открыть дело и чат: {admin}\n"
             f"{max_operator_reply_hint(user_id)}\n"
         )
         if crm_url:
             text += f"amo: {crm_url}\n"
+        from sfrfr.services.lead_ops_notify import staff_case_chat_link_attachments
+
         # Срочный вызов — только лички (не канал/группа как единственный канал).
-        _fanout_ops_text(text, dm_only=True)
+        _fanout_ops_text(
+            text,
+            dm_only=True,
+            attachments=staff_case_chat_link_attachments(case_id),
+        )
     except Exception:
         import logging
 
@@ -1673,7 +1689,6 @@ def _notify_staff_chat_docs(
         )
         crm_url = None
     try:
-        from sfrfr.integrations.amocrm.urls import admin_case_max_reply_url
         from sfrfr.integrations.max.ops_client_label import (
             format_ops_client_block,
             lookup_ops_client_full_name,
@@ -1684,16 +1699,16 @@ def _notify_staff_chat_docs(
             case_id=case_id,
             client_row=client_from_case,
         )
-        admin = admin_case_max_reply_url(case_id) or ""
         text = (
             "Клиент прислал документ в чат MAX\n"
             f"Файл: {label}{extra}\n"
             f"{format_ops_client_block(max_user_id=user_id, full_name=full_name)}\n"
-            f"Дело: {admin}\n"
         )
         if crm_url:
             text += f"amo: {crm_url}\n"
-        _fanout_ops_text(text)
+        from sfrfr.services.lead_ops_notify import staff_case_chat_link_attachments
+
+        _fanout_ops_text(text, attachments=staff_case_chat_link_attachments(case_id))
     except Exception:
         logging.getLogger(__name__).info(
             "max_chat_docs ops notify skipped case=%s", (case_id or "")[:8], exc_info=True
@@ -1709,10 +1724,8 @@ def _notify_ops_callback_request(
 ) -> None:
     """Личка ops: клиент оставил имя/телефон для обратного звонка."""
     try:
-        from sfrfr.integrations.amocrm.urls import admin_case_max_reply_url
         from sfrfr.integrations.max.ops_client_label import format_ops_client_block
 
-        admin = admin_case_max_reply_url(case_id) if case_id else ""
         name = (full_name or "").strip() or "не указано"
         phone_line = (phone or "").strip() or "не указан"
         text = (
@@ -1721,9 +1734,13 @@ def _notify_ops_callback_request(
             f"Имя: {name}\n"
             f"Телефон: {phone_line}\n"
         )
-        if admin:
-            text += f"Дело: {admin}\n"
-        _fanout_ops_text(text, dm_only=True)
+        from sfrfr.services.lead_ops_notify import staff_case_chat_link_attachments
+
+        _fanout_ops_text(
+            text,
+            dm_only=True,
+            attachments=staff_case_chat_link_attachments(case_id),
+        )
     except Exception:
         logging.getLogger(__name__).exception(
             "max_callback_ops_notify_failed max=%s", user_id
@@ -2385,40 +2402,15 @@ def _handle_bot_start(
             ok=True, action="max_questionnaire_started", case_id=case_id or None, reply=text
         )
 
-    if welcome_text:
-        _reply(
-            bot,
-            user_id=user_id,
-            chat_id=chat_id,
-            text=welcome_text,
-            attachments=goal_keyboard(),
-            case_id=case_id or None,
-        )
-        text = welcome_text
-    else:
-        text = _send_welcome_sequence(
-            bot,
-            user_id=user_id,
-            chat_id=chat_id,
-            case_id=case_id or None,
-            display_name=name,
-        )
-    # Канон воронки: после «Начать» сразу бесплатный чек-лист (один раз).
-    try:
-        from sfrfr.services.lead_magnet_checklist import build_lead_magnet_after_start_message
-
-        magnet = build_lead_magnet_after_start_message(name=name)
-        _reply(
-            bot,
-            user_id=user_id,
-            chat_id=chat_id,
-            text=magnet,
-            case_id=case_id or None,
-        )
-    except Exception:  # noqa: BLE001
-        logging.getLogger(__name__).info(
-            "lead_magnet after start skipped max=%s", str(user_id)[:8], exc_info=True
-        )
+    text = welcome_text or format_welcome_text(display_name=name)
+    _reply(
+        bot,
+        user_id=user_id,
+        chat_id=chat_id,
+        text=text,
+        attachments=goal_keyboard(),
+        case_id=case_id or None,
+    )
     if case_id:
         _notify_staff_max_started(user_id=user_id, intake=intake, case_id=case_id)
     return MaxHandleResult(
@@ -2477,6 +2469,17 @@ def _handle_questionnaire_or_menu(
         _q_reply(q.MENU_UPLOAD_TEXT, None)
         return MaxHandleResult(
             ok=True, action="menu_upload", case_id=case_id, reply=q.MENU_UPLOAD_TEXT
+        )
+    if callback == q.MENU_MEMO:
+        from sfrfr.integrations.max.checklist_offer import show_memo_screen
+
+        salutation: str | None = None
+        if rec is not None:
+            salutation = (rec.max_first_name or "").strip() or None
+        body, kb = show_memo_screen(name=salutation)
+        _q_reply(body, kb)
+        return MaxHandleResult(
+            ok=True, action="lead_magnet_checklist", case_id=case_id, reply=body
         )
     if callback == q.MENU_STATUS:
         body = q.MENU_STATUS_FALLBACK_TEXT
@@ -3722,14 +3725,30 @@ def handle_max_update(
 
         from sfrfr.integrations.max.case_chat_log import format_button_press
 
+        press_text = format_button_press(callback)
+        case_for_cb = _case_id_for_max_user(user_id)
         _append_client_case_message(
-            case_id=_case_id_for_max_user(user_id),
+            case_id=case_for_cb,
             max_user_id=user_id,
-            text=format_button_press(callback),
+            text=press_text,
             external_message_id=(
                 f"max_cb:{callback_event_id}" if callback_event_id else None
             ),
         )
+        if case_for_cb and _should_notify_ops_callback(callback):
+            try:
+                from sfrfr.integrations.max.staff_client_ping import (
+                    notify_staff_client_message,
+                )
+
+                notify_staff_client_message(
+                    user_id=user_id,
+                    case_id=case_for_cb,
+                    snippet=press_text,
+                    kind="callback",
+                )
+            except Exception:  # noqa: BLE001
+                logger.debug("callback ops ping skipped", exc_info=True)
         # Soft-кнопки от DeepSeek → intake FSM если канон шага, иначе свободный текст
         if callback.startswith("llmsoft:"):
             parts = callback.split(":", 2)
@@ -4127,21 +4146,26 @@ def handle_max_update(
         )
         return MaxHandleResult(ok=True, action="cabinet_links", case_id=case_id, reply=reply)
 
-    from sfrfr.services.lead_magnet_checklist import (
-        build_lead_magnet_message,
-        is_lead_magnet_request,
-    )
+    from sfrfr.integrations.max.checklist_offer import show_memo_screen
+    from sfrfr.services.lead_magnet_checklist import is_lead_magnet_request
 
     if is_lead_magnet_request(text):
         if intake is None:
             intake = get_intake_store().upsert_started(user_id)
-        reply = build_lead_magnet_message()
+        reply, memo_kb = show_memo_screen(name=display_name)
         lm_case_id = _chat_case_id(
             user_id,
             preferred=(intake.case_id if intake else None)
             or (record.case_id if record else None),
         )
-        _reply(bot, user_id=user_id, chat_id=chat_id, text=reply, case_id=lm_case_id)
+        _reply(
+            bot,
+            user_id=user_id,
+            chat_id=chat_id,
+            text=reply,
+            attachments=memo_kb,
+            case_id=lm_case_id,
+        )
         return MaxHandleResult(
             ok=True, action="lead_magnet_checklist", case_id=lm_case_id, reply=reply
         )
