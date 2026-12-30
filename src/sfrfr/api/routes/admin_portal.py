@@ -148,6 +148,59 @@ def _parse_dt(value: str | None) -> datetime | None:
         return None
 
 
+def _batch_last_message_at(case_ids: list[str]) -> dict[str, str]:
+    """Последнее сообщение в ленте дела (для столбца «последний контакт»)."""
+    ids = [str(i).strip() for i in case_ids if str(i).strip()]
+    if not ids:
+        return {}
+    client = get_supabase_client()
+    best: dict[str, datetime] = {}
+    chunk_size = 100
+    for offset in range(0, len(ids), chunk_size):
+        chunk = ids[offset : offset + chunk_size]
+        try:
+            rows = (
+                client.table("case_messages")
+                .select("case_id,created_at")
+                .in_("case_id", chunk)
+                .order("created_at", desc=True)
+                .limit(max(500, len(chunk) * 12))
+                .execute()
+                .data
+                or []
+            )
+        except Exception:  # noqa: BLE001
+            continue
+        for row in rows:
+            cid = str(row.get("case_id") or "")
+            ts = _parse_dt(str(row.get("created_at") or ""))
+            if not cid or not ts:
+                continue
+            if ts.tzinfo is None:
+                ts = ts.replace(tzinfo=UTC)
+            prev = best.get(cid)
+            if prev is None or ts > prev:
+                best[cid] = ts
+    return {k: v.isoformat() for k, v in best.items()}
+
+
+def _last_interaction_at(
+    case: dict[str, Any],
+    *,
+    last_message_at: str | None,
+) -> str | None:
+    candidates: list[datetime] = []
+    for raw in (last_message_at, case.get("first_contact_at"), case.get("created_at")):
+        dt = _parse_dt(str(raw or "")) if raw else None
+        if dt:
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=UTC)
+            candidates.append(dt)
+    if not candidates:
+        return None
+    return max(candidates).isoformat()
+
+
 def _silent_days(case: dict[str, Any]) -> int:
     anchor = _parse_dt(case.get("first_contact_at")) or _parse_dt(case.get("created_at"))
     if not anchor:
@@ -179,7 +232,12 @@ def _push_case_crm(case: dict[str, Any], *, task: str | None = None) -> None:
         case["crm_external_id"] = str(lead_id)
 
 
-def _staff_summary(case: dict[str, Any], *, role: StaffRole | None) -> StaffCaseSummary:
+def _staff_summary(
+    case: dict[str, Any],
+    *,
+    role: StaffRole | None,
+    last_message_at: str | None = None,
+) -> StaffCaseSummary:
     client = case.get("clients") or {}
     checklist = case.get("checklist_items") or []
     orders = case.get("orders") or []
@@ -216,6 +274,9 @@ def _staff_summary(case: dict[str, Any], *, role: StaffRole | None) -> StaffCase
         deadline_status=(work or {}).get("deadline_status"),
         is_test=is_test_case(case),
         last_event=(work or {}).get("last_event"),
+        last_interaction_at=_last_interaction_at(
+            case, last_message_at=last_message_at
+        ),
         finance_attention=derive_finance_attention(case),
         loss_reason=str(case.get("loss_reason") or "") or None,
         sales_board_column=_sales_column(case, work),
@@ -796,6 +857,7 @@ def admin_list_cases(
     principal: Principal = Depends(require_staff),
 ) -> list[StaffCaseSummary]:
     cases = _repo().list_cases(principal)
+    last_msg = _batch_last_message_at([str(c.get("id") or "") for c in cases])
     needle = (q or "").strip().lower()
     result: list[StaffCaseSummary] = []
     for case in cases:
@@ -829,7 +891,11 @@ def admin_list_cases(
             ).lower()
             if needle not in hay:
                 continue
-        summary = _staff_summary(case, role=principal.role)
+        summary = _staff_summary(
+            case,
+            role=principal.role,
+            last_message_at=last_msg.get(str(case.get("id") or "")),
+        )
         if queue and queue != "test" and not _queue_match(summary, queue, principal):
             continue
         result.append(summary)

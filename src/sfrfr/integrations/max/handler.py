@@ -3726,6 +3726,23 @@ def handle_max_update(
         from sfrfr.integrations.max.case_chat_log import format_button_press
 
         press_text = format_button_press(callback)
+        if (
+            intake_early is not None
+            and _should_notify_ops_callback(callback)
+            and _supabase_configured()
+            and not _case_id_for_max_user(user_id)
+        ):
+            try:
+                _ensure_case_for_intake(
+                    user_id=user_id,
+                    chat_id=chat_id,
+                    intake=intake_early,
+                    store=store,
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(
+                    "ensure before callback ping failed max=%s: %s", user_id, exc
+                )
         case_for_cb = _case_id_for_max_user(user_id)
         _append_client_case_message(
             case_id=case_for_cb,
