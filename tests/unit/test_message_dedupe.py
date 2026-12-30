@@ -39,6 +39,25 @@ def test_find_duplicate_within_24h() -> None:
     assert found["id"] == "1"
 
 
+def test_find_duplicate_within_seconds() -> None:
+    now = datetime(2026, 8, 22, 12, 0, tzinfo=UTC)
+    rows = [
+        {
+            "id": "1",
+            "author_kind": "staff",
+            "body": "Здравствуйте, Александр!",
+            "created_at": (now - timedelta(seconds=30)).isoformat(),
+        }
+    ]
+    found = find_duplicate_staff_message(
+        rows, body="Здравствуйте, Александр!", within_seconds=120.0, now=now
+    )
+    assert found is not None
+    assert find_duplicate_staff_message(
+        rows, body="Здравствуйте, Александр!", within_seconds=10.0, now=now
+    ) is None
+
+
 def test_no_duplicate_outside_window() -> None:
     now = datetime(2026, 8, 22, 12, 0, tzinfo=UTC)
     rows = [

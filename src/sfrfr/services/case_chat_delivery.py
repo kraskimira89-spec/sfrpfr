@@ -194,6 +194,31 @@ def mirror_client_message_to_max(
     )
 
 
+def outbox_last_error(message_id: str | None) -> str | None:
+    """Последняя ошибка outbox для сообщения ленты (если есть)."""
+    mid = str(message_id or "").strip()
+    if not mid:
+        return None
+    try:
+        from sfrfr.db.session import get_supabase_client
+
+        rows = (
+            get_supabase_client()
+            .table("case_chat_outbox")
+            .select("last_error,status")
+            .eq("message_id", mid)
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        if not rows:
+            return None
+        return str(rows[0].get("last_error") or "").strip() or None
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _outbox_is_sent(message_id: str | None) -> bool:
     """True, если outbox уже пометил сообщение как sent (повторный вызов)."""
     mid = str(message_id or "").strip()

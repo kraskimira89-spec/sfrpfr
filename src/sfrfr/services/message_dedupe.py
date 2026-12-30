@@ -32,11 +32,15 @@ def find_duplicate_staff_message(
     body: str,
     template_code: str | None = None,
     within_hours: float = 24.0,
+    within_seconds: float | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any] | None:
     """Найти staff/system с тем же нормализованным телом (или template_code) за окно."""
     now = now or datetime.now(UTC)
-    cutoff = now - timedelta(hours=within_hours)
+    if within_seconds is not None:
+        cutoff = now - timedelta(seconds=max(0.0, within_seconds))
+    else:
+        cutoff = now - timedelta(hours=within_hours)
     target = normalize_message_body(body)
     code = (template_code or "").strip()
     best: dict[str, Any] | None = None

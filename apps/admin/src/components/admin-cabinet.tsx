@@ -447,7 +447,10 @@ async function apiFetch<T>(path: string, token: string, init?: RequestInit): Pro
           : typeof detail.code === "string"
             ? String(detail.code)
             : `HTTP ${response.status}`;
-    const message = humanizeStaffApiError(rawMessage);
+    const message = humanizeStaffApiError(
+      rawMessage,
+      typeof detail === "object" ? detail : undefined,
+    );
     const err = new Error(message) as Error & {
       status?: number;
       payload?: Record<string, unknown>;
