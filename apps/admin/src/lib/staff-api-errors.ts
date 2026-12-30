@@ -36,14 +36,11 @@ export function humanizeStaffApiError(
     payload && typeof payload.code === "string" ? String(payload.code).trim() : "";
   const payloadDetail =
     payload && typeof payload.detail === "string" ? String(payload.detail).trim() : "";
-  if (payloadCode && CODE_MESSAGES[payloadCode]) {
-    if (payloadDetail && payloadCode === "max_send_failed") {
-      return payloadDetail;
-    }
-    return CODE_MESSAGES[payloadCode];
-  }
   if (payloadDetail && payloadCode.startsWith("max_send_")) {
     return payloadDetail;
+  }
+  if (payloadCode && CODE_MESSAGES[payloadCode]) {
+    return CODE_MESSAGES[payloadCode];
   }
 
   const codeOnly = text.split(":")[0]?.trim() || text;
