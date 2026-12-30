@@ -10,7 +10,7 @@ from sfrfr.utils.case_display import case_catalog_code
 
 logger = logging.getLogger(__name__)
 
-_STAFF_CHAT_LINK_LABEL = "Открыть чат в кабинете сотрудника"
+_STAFF_CHAT_LINK_LABEL = "Посмотреть в чате"
 
 
 def _channel_label_ru(channel: str) -> str:

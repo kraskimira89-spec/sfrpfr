@@ -27,12 +27,14 @@ def should_send_ping(
     return True
 
 
-def build_client_ping(*, who: str, snippet: str, staff_url: str | None) -> str:
-    frag = " ".join((snippet or "").split())[:140]
-    lines = [f"Сообщение: {who}", f"«{frag}»"]
-    if staff_url:
-        lines.append(staff_url)
-    return "\n".join(lines)
+def build_client_ping(*, who: str, snippet: str, staff_url: str | None = None) -> str:
+    """Только кто и что сделал; ссылка в кабинет — на inline-кнопке."""
+    _ = staff_url
+    who_line = (who or "").strip()
+    frag = " ".join((snippet or "").split())[:220].strip()
+    if not frag:
+        return who_line
+    return f"{who_line}\n{frag}"
 
 
 def notify_staff_client_message(

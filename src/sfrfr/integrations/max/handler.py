@@ -1281,7 +1281,6 @@ def _notify_ops_max_operator(*, user_id: str, case_id: str, crm_url: str | None)
         text = (
             "Клиент ждёт ответа в MAX\n"
             f"{format_ops_client_block(max_user_id=user_id, full_name=full_name)}\n"
-            f"Открыть дело и чат: {admin}\n"
             f"{max_operator_reply_hint(user_id)}\n"
         )
         if crm_url:
@@ -1705,12 +1704,10 @@ def _notify_staff_chat_docs(
             case_id=case_id,
             client_row=client_from_case,
         )
-        admin = admin_case_max_reply_url(case_id) or ""
         text = (
             "Клиент прислал документ в чат MAX\n"
             f"Файл: {label}{extra}\n"
             f"{format_ops_client_block(max_user_id=user_id, full_name=full_name)}\n"
-            f"Дело: {admin}\n"
         )
         if crm_url:
             text += f"amo: {crm_url}\n"
@@ -1735,7 +1732,6 @@ def _notify_ops_callback_request(
         from sfrfr.integrations.amocrm.urls import admin_case_max_reply_url
         from sfrfr.integrations.max.ops_client_label import format_ops_client_block
 
-        admin = admin_case_max_reply_url(case_id) if case_id else ""
         name = (full_name or "").strip() or "не указано"
         phone_line = (phone or "").strip() or "не указан"
         text = (
@@ -1744,8 +1740,6 @@ def _notify_ops_callback_request(
             f"Имя: {name}\n"
             f"Телефон: {phone_line}\n"
         )
-        if admin:
-            text += f"Дело: {admin}\n"
         from sfrfr.services.lead_ops_notify import staff_case_chat_link_attachments
 
         _fanout_ops_text(
