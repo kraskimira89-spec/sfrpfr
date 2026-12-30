@@ -23,6 +23,7 @@ def test_build_message_lists_docs_for_analysis() -> None:
     assert "канал max" in lower
     assert "чат-бот" in lower or "чат бот" in lower
     assert "личный чат" in lower
+    assert "мфц" in lower
 
 
 def test_build_message_without_name() -> None:
