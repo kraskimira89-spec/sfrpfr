@@ -1,0 +1,380 @@
+{
+  "dry_run": false,
+  "started_at": "2026-12-30T15:20:12.633748+00:00",
+  "dm": {
+    "from_ok_text": 176,
+    "already_image": 123,
+    "planned": 53,
+    "results": [
+      {
+        "max_user_id": "117453391",
+        "case_id": null,
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "152220015",
+        "case_id": "77b9fd27-b416-4a2c-bee6-3789b821d33f",
+        "error": "HTTPStatusError"
+      },
+      {
+        "max_user_id": "170972562",
+        "case_id": "8dac32ca-d4ec-4fb8-a043-f1372aacfc5c",
+        "error": "HTTPStatusError"
+      },
+      {
+        "max_user_id": "23527792",
+        "case_id": null,
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "51894683",
+        "case_id": null,
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "519644804",
+        "case_id": "104ec57e-de20-4be4-9240-4ceb05b18ef9",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "521049301",
+        "case_id": "a9ecef1d-1cb4-42e6-a821-ff5970efa2a7",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "53273750",
+        "case_id": "ac373dfe-76d1-4e79-8548-d5d79d9dbfd3",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "54300137",
+        "case_id": "bd3aa7bf-3e44-4a9c-9a10-165b6d764f04",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "54598680",
+        "case_id": "a943f371-5e6e-4d0b-9aa2-eb09c6bd7949",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "54867146",
+        "case_id": "3aa7eddb-7db7-48c9-b98a-38fc373600b5",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "55043854",
+        "case_id": "5893796a-b769-4fe9-9a1f-b9fc4907335d",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "557239071",
+        "case_id": "2be2cec4-1243-48fd-afea-67cd2164cc8d",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "55800667",
+        "case_id": "45af495e-b331-4d5b-8ae2-768ab6573bcf",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "55804238",
+        "case_id": "726fa56c-8874-43b6-8a52-f9c2cea84bee",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "55981513",
+        "case_id": "0148287f-d0a4-437c-8625-2c68ca2dabb7",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "59488958",
+        "case_id": "8c2fe20d-cac5-4905-9b67-d3fcd161576a",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "59901845",
+        "case_id": "38ce3f5e-845e-43e6-af0f-224ae76a4f70",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "60505818",
+        "case_id": "db0a3e63-7482-4aaf-833b-c93a17cf6297",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "61208475",
+        "case_id": "e164e096-9de0-4b4b-bbb3-c73456ed9705",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "61907061",
+        "case_id": "1a33f278-a5ea-4f2c-b699-82c229a98f06",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "62123909",
+        "case_id": "03632609-2b68-4a06-91c9-29b9e7a2f719",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "63109791",
+        "case_id": "56b123e5-eaae-460c-b1da-61e5f519539d",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "6407832",
+        "case_id": null,
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "64145766",
+        "case_id": "91572ffc-4df9-4353-ba34-23fbd204b1dc",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "65190498",
+        "case_id": "8e047a2b-e148-415c-8043-0f6196ee9058",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "65715388",
+        "case_id": "d0e2998d-4d25-46c7-b87e-a673de2e8fe1",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "6747992",
+        "case_id": "255de598-8ec2-43bf-9e1b-019b22f4d52d",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "6802677",
+        "case_id": "22ec7400-0398-41c8-bd54-18bb0340bfd7",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "68316384",
+        "case_id": "fae98c74-fd90-4047-8567-1999d51fc0e4",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "69014187",
+        "case_id": "8f25055c-ea3b-46d7-8016-648fdebef728",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "69110007",
+        "case_id": "733bc8c0-531f-472a-8bd8-fcb7d616ab0f",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "70835235",
+        "case_id": "c13603a7-aaaf-4856-9c79-662647e5a463",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "72848233",
+        "case_id": "f32cbb5a-8bb5-4372-b6d0-65ddc05a19db",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "74077234",
+        "case_id": "15c43611-2469-4f2c-ad67-88e1f9c51d91",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "76647389",
+        "case_id": "799d68ec-36e2-4f25-8aab-6e6f25b9a796",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "76805344",
+        "case_id": "1e14ba6a-e515-44f4-bdbf-c77b796a8fc7",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "7705023",
+        "case_id": "d6225f46-8aae-4347-8b94-df00773713f2",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "77465095",
+        "case_id": "93c248e1-899e-4e66-b7a0-be86817fba67",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "78302568",
+        "case_id": "4b5539cc-3255-4d4d-a513-18010fc776c8",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "79626618",
+        "case_id": "95e90970-1a92-4561-b7af-a38b541caace",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "79841100",
+        "case_id": "c3074452-ac27-4f43-b5ee-88af96792b17",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "80639168",
+        "case_id": "07f77655-8bb5-4712-9381-60744161571d",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "81991178",
+        "case_id": "f9a50408-a29c-453d-9f24-0481f6157b3d",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "82099726",
+        "case_id": "88194f8c-a648-46fb-8d40-b63ac8dd5636",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "83324975",
+        "case_id": "3b9c6755-23e1-4fb8-95fa-45f9c581a543",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "84000004",
+        "case_id": "5ceceb92-563f-4af3-bc6b-335b53c7bb73",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "84764887",
+        "case_id": "b565a494-d70f-4c7b-9a18-a2e76bff496a",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "87170641",
+        "case_id": "dc6574f3-fd87-4c85-871f-69581e553768",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "95705601",
+        "case_id": "d436aad5-3bfe-434e-af83-ce3659a87fe7",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "96020578",
+        "case_id": "06196e98-05e8-4e2e-aecd-d6fcff1f2eb7",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "98143628",
+        "case_id": "df8e061c-239a-4062-ab3a-fb7f89844ae0",
+        "send": {
+          "ok": true
+        }
+      },
+      {
+        "max_user_id": "99032450",
+        "case_id": "fd744aac-33e5-4c88-b5d1-458ddb5ea2d8",
+        "send": {
+          "ok": true
+        }
+      }
+    ],
+    "sent_ok_this_run": 51
+  },
+  "finished_at": "2026-12-30T15:21:32.706363+00:00"
+}

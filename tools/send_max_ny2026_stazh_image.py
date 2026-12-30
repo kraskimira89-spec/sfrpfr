@@ -1,5 +1,7 @@
 """Дослать PNG-открытку в MAX: канал + личка тем, кто принял текст рассылки."""
 
+# ruff: noqa: E501
+
 from __future__ import annotations
 
 import argparse
@@ -57,27 +59,29 @@ def _recipients_from_first_campaign() -> list[dict]:
     return out
 
 
-def _already_image_sent(sb, case_id: str | None) -> bool:
-    if not case_id:
-        return False
+def _case_ids_with_image(sb) -> set[str]:
     rows = (
         sb.table("case_messages")
-        .select("id")
-        .eq("case_id", case_id)
+        .select("case_id")
         .ilike("body", f"%{TAG}%")
-        .limit(1)
+        .limit(5000)
         .execute()
         .data
         or []
     )
-    return bool(rows)
+    return {str(r["case_id"]) for r in rows if r.get("case_id")}
+
+
+def _write_report(report: dict) -> None:
+    REPORT_OUT.parent.mkdir(parents=True, exist_ok=True)
+    REPORT_OUT.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--skip-channel", action="store_true")
-    parser.add_argument("--sleep", type=float, default=0.45)
+    parser.add_argument("--sleep", type=float, default=0.35)
     args = parser.parse_args()
 
     if not PNG.is_file():
@@ -92,38 +96,44 @@ def main() -> int:
     png = PNG.read_bytes()
     report: dict = {"dry_run": not args.execute, "started_at": datetime.now(UTC).isoformat()}
 
+    sb = get_supabase_client()
+    rows = _recipients_from_first_campaign()
+    sent_cases = _case_ids_with_image(sb)
+    todo = [r for r in rows if str(r.get("case_id") or "") not in sent_cases]
+    report["dm"] = {"from_ok_text": len(rows), "already_image": len(sent_cases), "planned": len(todo), "results": []}
+    _write_report(report)
+
     if args.execute:
         token = upload_image_token(bot, png)
+        attachments = [{"type": "image", "payload": {"token": token}}]
     else:
-        token = "dry-run-token"
-    attachments = [{"type": "image", "payload": {"token": token}}]
+        attachments = [{"type": "image", "payload": {"token": "dry-run"}}]
 
     if not args.skip_channel:
         chat_id = (get_settings().max_channel_chat_id or "").strip()
-        entry = {"chat_id": chat_id}
+        entry = {"chat_id": chat_id, "skipped": "use --skip-channel if канал уже с картинкой"}
         if args.execute and chat_id:
-            entry["result"] = bot.send_message(
-                text="Открытка к новогоднему поздравлению. С Новым годом!",
-                chat_id=chat_id,
-                attachments=attachments,
-            )
+            entry = {
+                "chat_id": chat_id,
+                "result": bot.send_message(
+                    text="Открытка к новогоднему поздравлению. С Новым годом!",
+                    chat_id=chat_id,
+                    attachments=attachments,
+                ),
+            }
         report["channel"] = entry
+        _write_report(report)
 
-    sb = get_supabase_client()
-    rows = _recipients_from_first_campaign()
-    todo = [r for r in rows if not _already_image_sent(sb, r.get("case_id"))]
-    report["dm"] = {"from_ok_text": len(rows), "planned": len(todo), "results": []}
+    stamp = datetime.now(UTC).date().isoformat()
+    body_note = f"{CAPTION}\n\nny2026_stazh_image_sent: {stamp}"
 
     for row in todo:
         mid = str(row["max_user_id"])
         case_id = row.get("case_id")
-        item = {"max_user_id": mid, "case_id": case_id}
+        item: dict = {"max_user_id": mid, "case_id": case_id}
         if args.execute:
             try:
-                # Новый token на каждое сообщение — платформа может инвалидировать повтор
-                img_token = upload_image_token(bot, png)
-                att = [{"type": "image", "payload": {"token": img_token}}]
-                result = bot.send_message(text=CAPTION, user_id=mid, attachments=att)
+                result = bot.send_message(text=CAPTION, user_id=mid, attachments=attachments)
                 ok = isinstance(result, dict) and not (
                     result.get("skipped") or result.get("ok") is False
                 )
@@ -133,22 +143,26 @@ def main() -> int:
                         {
                             "case_id": case_id,
                             "author_kind": "system",
-                            "body": f"{CAPTION}\n\nny2026_stazh_image_sent: {datetime.now(UTC).date().isoformat()}",
+                            "body": body_note,
                             "channel_origin": "admin",
                         }
                     )
+                    sent_cases.add(str(case_id))
                 time.sleep(args.sleep)
             except Exception as exc:  # noqa: BLE001
                 item["error"] = type(exc).__name__
         report["dm"]["results"].append(item)
+        if len(report["dm"]["results"]) % 10 == 0:
+            _write_report(report)
 
     report["finished_at"] = datetime.now(UTC).isoformat()
-    REPORT_OUT.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     sent_ok = sum(1 for x in report["dm"]["results"] if x.get("send", {}).get("ok"))
+    report["dm"]["sent_ok_this_run"] = sent_ok if args.execute else 0
+    _write_report(report)
     print(
         json.dumps(
             {
-                "planned_dm": report["dm"]["planned"],
+                "planned_dm": len(todo),
                 "sent_ok": sent_ok if args.execute else 0,
                 "report": str(REPORT_OUT),
             },
