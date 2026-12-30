@@ -226,6 +226,38 @@ class MaxBotClient:
             data = resp.json() if resp.content else {}
             return data if isinstance(data, dict) else {"raw": data}
 
+    def probe_api(self) -> dict[str, Any]:
+        """Проверка токена: GET /subscriptions (без отправки клиентам)."""
+        if not self.available:
+            return {"ok": False, "reason": "no MAX_BOT_TOKEN"}
+        endpoint = f"{self.api_base}/subscriptions"
+        try:
+            with self._client() as client:
+                resp = client.get(endpoint, headers=self._headers())
+                if resp.status_code == 401:
+                    return {
+                        "ok": False,
+                        "reason": "unauthorized",
+                        "status_code": 401,
+                    }
+                if resp.status_code == 403:
+                    return {
+                        "ok": False,
+                        "reason": "forbidden",
+                        "status_code": 403,
+                    }
+                resp.raise_for_status()
+                return {"ok": True, "status_code": resp.status_code}
+        except httpx.HTTPStatusError as exc:
+            return {
+                "ok": False,
+                "reason": "http_error",
+                "status_code": exc.response.status_code,
+                "detail": str(exc)[:240],
+            }
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "reason": type(exc).__name__, "detail": str(exc)[:240]}
+
     def get_message(self, message_id: str) -> dict[str, Any] | None:
         """GET /messages?message_id=… — refetch сообщения (fail-soft).
 

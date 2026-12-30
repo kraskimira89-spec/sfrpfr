@@ -2314,6 +2314,25 @@ def send_max_reply_to_client(
         within_hours=48.0,
     )
     if not payload.force:
+        rapid_dup = find_duplicate_staff_message(
+            recent,
+            body=text,
+            template_code=payload.template_code,
+            within_seconds=120.0,
+        )
+        if rapid_dup:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": "duplicate_message_rapid",
+                    "detail": (
+                        "Такое же сообщение только что отправлялось. "
+                        "Подождите пару минут или измените текст."
+                    ),
+                    "last_at": rapid_dup.get("created_at"),
+                    "message_id": rapid_dup.get("id"),
+                },
+            )
         if same_48h >= 3:
             last = find_duplicate_staff_message(
                 recent, body=text, template_code=payload.template_code, within_hours=48.0
@@ -2368,15 +2387,14 @@ def send_max_reply_to_client(
 
     delivered = mirror_staff_message_to_max(case, text, message_id=message_id)
     if not delivered:
+        from sfrfr.services.case_chat_delivery import outbox_last_error
+        from sfrfr.services.max_delivery_errors import classify_max_delivery_error
+
+        err_detail = classify_max_delivery_error(outbox_last_error(message_id))
         raise HTTPException(
             status_code=502,
             detail={
-                "code": "max_send_failed",
-                "detail": (
-                    "Не удалось доставить сообщение в MAX "
-                    "(оно сохранено в ленте дела). "
-                    "Проверьте бота и привязку клиента, затем повторите."
-                ),
+                **err_detail,
                 "message_id": message_id,
             },
         )
