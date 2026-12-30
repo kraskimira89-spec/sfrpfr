@@ -256,6 +256,10 @@ class AssignExpertRequest(BaseModel):
     expert_user_id: str | None = None
 
 
+class AssignUnassignedExpertRequest(BaseModel):
+    expert_user_id: str | None = None
+
+
 class TrackerQualityIssueRequest(BaseModel):
     """Создание обезличенной задачи в Яндекс Трекер (STAZH)."""
 

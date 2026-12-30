@@ -8,7 +8,7 @@ import {
 } from "@/lib/case-indicators";
 import { humanCaseStage, labelB2c, labelPipeline } from "@/lib/ui-labels";
 import { SALES_BOARD_COLUMNS, salesBoardColumn } from "@/lib/sales-board";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type RegistryCase = {
   id: string;
@@ -209,6 +209,109 @@ function rowTone(item: RegistryCase): SlaTone {
   });
 }
 
+function caseNeedsFinance(item: RegistryCase): boolean {
+  return (
+    item.waiting_on === "payment" ||
+    item.finance_attention === "payable" ||
+    item.finance_attention === "awaiting_invoice"
+  );
+}
+
+function RegistryCaseActionsMenu({
+  item,
+  menuId,
+  setMenuId,
+  meRole,
+  financeQueueFor,
+  onOpen,
+  onWriteMax,
+  onOpenFinance,
+  onSuggest,
+  onRequestDocs,
+  onMarkTest,
+}: {
+  item: RegistryCase;
+  menuId: string | null;
+  setMenuId: (id: string | null) => void;
+  meRole: string | null;
+  financeQueueFor: (item: RegistryCase) => string;
+  onOpen: (id: string) => void;
+  onWriteMax: (id: string) => void;
+  onOpenFinance?: (opts?: { caseId?: string; queue?: string }) => void;
+  onSuggest: (id: string) => void;
+  onRequestDocs: (id: string) => void;
+  onMarkTest: (id: string, isTest: boolean) => void;
+}) {
+  const open = menuId === item.id;
+  const close = () => setMenuId(null);
+  return (
+    <div className="registry-actions-cell" data-case-menu={item.id} onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        className="ghost registry-actions-trigger"
+        aria-label="Действия по делу"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setMenuId(open ? null : item.id)}
+      >
+        ⋯
+      </button>
+      {open ? (
+        <div className="row-menu" role="menu" onClick={(e) => e.stopPropagation()}>
+          <button type="button" className="linkish" role="menuitem" onClick={() => { onOpen(item.id); close(); }}>
+            Открыть дело
+          </button>
+          {item.max_linked ? (
+            <button
+              type="button"
+              className="linkish"
+              role="menuitem"
+              onClick={() => {
+                onWriteMax(item.id);
+                close();
+              }}
+            >
+              Написать в MAX
+            </button>
+          ) : null}
+          {onOpenFinance && caseNeedsFinance(item) ? (
+            <button
+              type="button"
+              className="linkish"
+              role="menuitem"
+              onClick={() => {
+                onOpenFinance({ caseId: item.id, queue: financeQueueFor(item) });
+                close();
+              }}
+            >
+              Финансы
+            </button>
+          ) : null}
+          <button type="button" className="linkish" role="menuitem" onClick={() => { onSuggest(item.id); close(); }}>
+            Подсказать шаг (DeepSeek)
+          </button>
+          <button type="button" className="linkish" role="menuitem" onClick={() => { onRequestDocs(item.id); close(); }}>
+            Запросить документы
+          </button>
+          {meRole === "admin" ? (
+            <button
+              type="button"
+              className="linkish"
+              role="menuitem"
+              onClick={() => {
+                onMarkTest(item.id, !item.is_test);
+                close();
+              }}
+            >
+              {item.is_test ? "Убрать из тестовых" : "Пометить тестовым"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function rowBadges(item: RegistryCase, meUserId: string) {
   return situationBadges(
     {
@@ -250,7 +353,6 @@ export function CasesRegistry({
   onSearch,
   onOpen,
   onWriteMax,
-  onTake,
   onSuggest,
   onRequestDocs,
   onMarkTest,
@@ -276,7 +378,6 @@ export function CasesRegistry({
   onSearch: () => void;
   onOpen: (id: string) => void;
   onWriteMax: (id: string) => void;
-  onTake: (id: string) => void;
   onSuggest: (id: string) => void;
   onRequestDocs: (id: string) => void;
   onMarkTest: (id: string, isTest: boolean) => void;
@@ -290,6 +391,17 @@ export function CasesRegistry({
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
   const [colFilterStage, setColFilterStage] = useState("");
   const [colFilterChannel, setColFilterChannel] = useState<"" | "max" | "web" | "both">("");
+
+  useEffect(() => {
+    if (!menuId) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.closest(`[data-case-menu="${menuId}"]`)) return;
+      setMenuId(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [menuId]);
 
   const toggleSort = (key: SortKey) => {
     setPage(0);
@@ -562,14 +674,9 @@ export function CasesRegistry({
                         dir={sortDir}
                         onSort={toggleSort}
                       />
-                      <SortableTh
-                        label="Ответственный"
-                        sortKey="assignee"
-                        activeKey={sortKey}
-                        dir={sortDir}
-                        onSort={toggleSort}
-                      />
-                      <th scope="col">Действия</th>
+                      <th scope="col">
+                        <span className="registry-th__static">Действия</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -644,71 +751,19 @@ export function CasesRegistry({
                           </time>
                         </td>
                         <td>
-                          {item.expert_user_id === meUserId
-                            ? "Я"
-                            : item.expert_user_id
-                              ? "Назначен"
-                              : "Не назначен"}
-                        </td>
-                        <td>
-                          <div className="row-actions" onClick={(e) => e.stopPropagation()}>
-                            <button type="button" className="ghost" onClick={() => onOpen(item.id)}>Открыть</button>
-                            {onOpenFinance &&
-                              (item.waiting_on === "payment" ||
-                                item.finance_attention === "payable" ||
-                                item.finance_attention === "awaiting_invoice") && (
-                              <button
-                                type="button"
-                                className="ghost"
-                                onClick={() =>
-                                  onOpenFinance({ caseId: item.id, queue: financeQueueFor(item) })
-                                }
-                              >
-                                Финансы
-                              </button>
-                            )}
-                            {item.max_linked && (
-                              <button type="button" className="ghost" onClick={() => onWriteMax(item.id)}>Написать</button>
-                            )}
-                            {item.expert_user_id !== meUserId && (
-                              <button type="button" className="ghost" disabled={busy} onClick={() => onTake(item.id)}>В работу</button>
-                            )}
-                            <button
-                              type="button"
-                              className="ghost"
-                              aria-label="Ещё"
-                              onClick={() => setMenuId(menuId === item.id ? null : item.id)}
-                            >
-                              ⋮
-                            </button>
-                          </div>
-                          {menuId === item.id && (
-                            <div className="row-menu" onClick={(e) => e.stopPropagation()}>
-                              <button type="button" className="linkish" onClick={() => { onSuggest(item.id); setMenuId(null); }}>
-                                Подсказать шаг (DeepSeek)
-                              </button>
-                              <button type="button" className="linkish" onClick={() => { onRequestDocs(item.id); setMenuId(null); }}>
-                                Запросить документы
-                              </button>
-                              {onOpenFinance && (
-                                <button
-                                  type="button"
-                                  className="linkish"
-                                  onClick={() => {
-                                    onOpenFinance({ caseId: item.id, queue: financeQueueFor(item) });
-                                    setMenuId(null);
-                                  }}
-                                >
-                                  Открыть в Финансах
-                                </button>
-                              )}
-                              {meRole === "admin" && (
-                                <button type="button" className="linkish" onClick={() => { onMarkTest(item.id, !item.is_test); setMenuId(null); }}>
-                                  {item.is_test ? "Убрать из тестовых" : "Пометить тестовым"}
-                                </button>
-                              )}
-                            </div>
-                          )}
+                          <RegistryCaseActionsMenu
+                            item={item}
+                            menuId={menuId}
+                            setMenuId={setMenuId}
+                            meRole={meRole}
+                            financeQueueFor={financeQueueFor}
+                            onOpen={onOpen}
+                            onWriteMax={onWriteMax}
+                            onOpenFinance={onOpenFinance}
+                            onSuggest={onSuggest}
+                            onRequestDocs={onRequestDocs}
+                            onMarkTest={onMarkTest}
+                          />
                         </td>
                       </tr>
                       );
@@ -759,34 +814,19 @@ export function CasesRegistry({
                     <p>Следующий шаг: {item.next_action || "Уточнить ситуацию"}</p>
                     <p>Срок: {formatRelative(item.next_action_at)}</p>
                     <p>Последний контакт: {formatLastContact(item.last_interaction_at)}</p>
-                    <p>
-                      Ответственный:{" "}
-                      {item.expert_user_id === meUserId
-                        ? "я"
-                        : item.expert_user_id
-                          ? "назначен"
-                          : "не назначен"}
-                    </p>
-                    <div className="row-actions" onClick={(e) => e.stopPropagation()}>
-                      <button type="button" onClick={() => onOpen(item.id)}>Открыть дело</button>
-                      {onOpenFinance &&
-                        (item.waiting_on === "payment" ||
-                          item.finance_attention === "payable" ||
-                          item.finance_attention === "awaiting_invoice") && (
-                        <button
-                          type="button"
-                          className="ghost"
-                          onClick={() =>
-                            onOpenFinance({ caseId: item.id, queue: financeQueueFor(item) })
-                          }
-                        >
-                          Финансы
-                        </button>
-                      )}
-                      {item.max_linked && (
-                        <button type="button" className="ghost" onClick={() => onWriteMax(item.id)}>Написать</button>
-                      )}
-                    </div>
+                    <RegistryCaseActionsMenu
+                      item={item}
+                      menuId={menuId}
+                      setMenuId={setMenuId}
+                      meRole={meRole}
+                      financeQueueFor={financeQueueFor}
+                      onOpen={onOpen}
+                      onWriteMax={onWriteMax}
+                      onOpenFinance={onOpenFinance}
+                      onSuggest={onSuggest}
+                      onRequestDocs={onRequestDocs}
+                      onMarkTest={onMarkTest}
+                    />
                   </li>
                   );
                 })}

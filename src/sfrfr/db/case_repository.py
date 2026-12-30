@@ -12,6 +12,7 @@ from uuid import UUID
 
 from fastapi import HTTPException, status
 
+from sfrfr.core.config import get_settings
 from sfrfr.db.session import get_supabase_client
 from sfrfr.security.auth import Principal, StaffRole
 
@@ -454,17 +455,22 @@ class CaseRepository:
         picked = self.pick_primary_client_case(existing)
         if picked:
             return picked
+        insert_payload: dict[str, Any] = {
+            "client_id": client_id,
+            "pipeline_status": "intake",
+            "b2c_status": "lead",
+            "segment": "b2c",
+            "problem_type": problem_type or "client_open",
+        }
+        default_expert = (get_settings().staff_default_expert_user_id or "").strip()
+        if default_expert:
+            try:
+                insert_payload["expert_user_id"] = str(UUID(default_expert))
+            except ValueError:
+                pass
         response = (
             self.client.table("cases")
-            .insert(
-                {
-                    "client_id": client_id,
-                    "pipeline_status": "intake",
-                    "b2c_status": "lead",
-                    "segment": "b2c",
-                    "problem_type": problem_type or "client_open",
-                }
-            )
+            .insert(insert_payload)
             .execute()
         )
         if not response.data:
@@ -486,6 +492,8 @@ class CaseRepository:
                     }
                 ).execute()
         self.audit(case_id, actor_id, "case_created")
+        if insert_payload.get("expert_user_id") and actor_id:
+            self.audit(case_id, actor_id, "expert_assigned")
         try:
             client_rows = (
                 self.client.table("clients")
@@ -1876,6 +1884,25 @@ class CaseRepository:
             raise HTTPException(status_code=404, detail="case not found")
         self.audit(case_id, actor_id, "expert_assigned")
         return response.data[0]
+
+    def assign_unassigned_expert(self, expert_user_id: str, actor_id: str) -> int:
+        """Проставить expert_user_id всем делам без ответственного."""
+        try:
+            expert_uuid = str(UUID(expert_user_id.strip()))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="invalid expert_user_id") from exc
+        response = (
+            self.client.table("cases")
+            .update({"expert_user_id": expert_uuid})
+            .is_("expert_user_id", "null")
+            .execute()
+        )
+        rows = response.data or []
+        for row in rows:
+            case_id = str(row.get("id") or "")
+            if case_id:
+                self.audit(case_id, actor_id, "expert_assigned")
+        return len(rows)
 
     def confirm_result(
         self,
