@@ -1286,8 +1286,14 @@ def _notify_ops_max_operator(*, user_id: str, case_id: str, crm_url: str | None)
         )
         if crm_url:
             text += f"amo: {crm_url}\n"
+        from sfrfr.services.lead_ops_notify import staff_case_chat_link_attachments
+
         # Срочный вызов — только лички (не канал/группа как единственный канал).
-        _fanout_ops_text(text, dm_only=True)
+        _fanout_ops_text(
+            text,
+            dm_only=True,
+            attachments=staff_case_chat_link_attachments(case_id),
+        )
     except Exception:
         import logging
 
@@ -1699,19 +1705,18 @@ def _notify_staff_chat_docs(
             case_id=case_id,
             client_row=client_from_case,
         )
-        from sfrfr.integrations.max.staff_client_ping import staff_chat_link_attachments
-
         admin = admin_case_max_reply_url(case_id) or ""
         text = (
             "Клиент прислал документ в чат MAX\n"
             f"Файл: {label}{extra}\n"
             f"{format_ops_client_block(max_user_id=user_id, full_name=full_name)}\n"
+            f"Дело: {admin}\n"
         )
-        if admin and staff_chat_link_attachments(case_id) is None:
-            text += f"Дело: {admin}\n"
         if crm_url:
             text += f"amo: {crm_url}\n"
-        _fanout_ops_text(text, attachments=staff_chat_link_attachments(case_id))
+        from sfrfr.services.lead_ops_notify import staff_case_chat_link_attachments
+
+        _fanout_ops_text(text, attachments=staff_case_chat_link_attachments(case_id))
     except Exception:
         logging.getLogger(__name__).info(
             "max_chat_docs ops notify skipped case=%s", (case_id or "")[:8], exc_info=True
@@ -1741,7 +1746,13 @@ def _notify_ops_callback_request(
         )
         if admin:
             text += f"Дело: {admin}\n"
-        _fanout_ops_text(text, dm_only=True)
+        from sfrfr.services.lead_ops_notify import staff_case_chat_link_attachments
+
+        _fanout_ops_text(
+            text,
+            dm_only=True,
+            attachments=staff_case_chat_link_attachments(case_id),
+        )
     except Exception:
         logging.getLogger(__name__).exception(
             "max_callback_ops_notify_failed max=%s", user_id

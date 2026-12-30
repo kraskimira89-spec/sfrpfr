@@ -1,33 +1,54 @@
 from __future__ import annotations
 
+from urllib.parse import urlencode, urlparse
+
 from sfrfr.core.config import get_settings
 
-# Клиентский бот MAX (отображаемое имя на business.max.ru, 2026-08)
+# Клиентский бот MAX (отображаемое имя на business.max.ru, 2026)
 MAX_CLIENT_BOT_DISPLAY_NAME = "Проверка стажа-личный бот"
 MAX_CLIENT_BOT_USERNAME = "id8905998693_1_bot"
 
 
+def _admin_origin() -> str | None:
+    """Только scheme+host: ADMIN_PUBLIC_URL без хвоста ?view=cases и путей."""
+    raw = (get_settings().admin_public_url or "").strip()
+    if not raw:
+        return None
+    if "://" not in raw:
+        raw = f"https://{raw}"
+    parsed = urlparse(raw)
+    if not parsed.netloc:
+        return None
+    scheme = parsed.scheme or "https"
+    return f"{scheme}://{parsed.netloc}".rstrip("/")
+
+
 def admin_case_url(case_id: str | None) -> str | None:
     cid = (case_id or "").strip()
-    if not cid:
+    if len(cid) < 32:
         return None
-    base = (get_settings().admin_public_url or "").strip().rstrip("/")
-    if not base:
+    origin = _admin_origin()
+    if not origin:
         return None
-    return f"{base}/c/{cid}?view=cases"
+    # case= в query — запас, если MAX/браузер обрежет путь /c/{uuid}.
+    q = urlencode({"case": cid, "view": "cases"})
+    return f"{origin}/c/{cid}?{q}"
 
 
 def admin_case_max_reply_url(case_id: str | None) -> str | None:
-    """Кабинет сотрудника → реестр → дело → чат с клиентом.
+    """Кабинет сотрудника → дело → чат с клиентом.
 
-    Путь ``/c/{uuid}`` кликабельнее в почте, чем ``/?case=``.
-    ``focus=chat`` в query (не hash): MAX и почта часто отрезают ``#…``.
+    Путь ``/c/{uuid}`` + ``case=`` в query (MAX часто режет path, query остаётся).
+    ``focus=chat`` в query (не hash): почта и MAX отрезают ``#…``.
     """
-    base = admin_case_url(case_id)
-    if not base:
+    cid = (case_id or "").strip()
+    if len(cid) < 32:
         return None
-    # Hash — запасной якорь на панель ответа в MAX (query иногда режется в превью).
-    return f"{base}&focus=chat#max-reply"
+    origin = _admin_origin()
+    if not origin:
+        return None
+    q = urlencode({"case": cid, "view": "cases", "focus": "chat"})
+    return f"{origin}/c/{cid}?{q}"
 
 
 def max_dialog_url(case_id: str | None = None) -> str | None:
