@@ -9,7 +9,7 @@ import {
   PIPELINE_FILTER_STAGES,
   labelStaffRole,
 } from "@/lib/ui-labels";
-import { CasesRegistry, buildPreviewFromSummary, caseCatalogLabel } from "@/components/cases-registry";
+import { CasesRegistry, caseCatalogLabel } from "@/components/cases-registry";
 import { FinancePanel, type FinanceOrder, type FinanceSnapshot } from "@/components/finance-panel";
 import { noticeAfterQuickOrderSend } from "@/lib/quick-order-send";
 import { AdminAnalyticsPanel, type AnalyticsSnapshot } from "@/components/admin-analytics-panel";
@@ -64,6 +64,7 @@ type StaffCaseSummary = {
   deadline_status?: string | null;
   is_test?: boolean;
   last_event?: string | null;
+  last_interaction_at?: string | null;
 };
 
 type WorkQueueItem = {
@@ -540,7 +541,6 @@ export function AdminCabinet() {
   const [queueFilter, setQueueFilter] = useState("all");
   const [registryQueue, setRegistryQueue] = useState("active");
   const [casesLoading, setCasesLoading] = useState(false);
-  const [previewId, setPreviewId] = useState<string | null>(null);
   const [nextActionText, setNextActionText] = useState("");
   const [nextActionAt, setNextActionAt] = useState("");
   const [waitingOn, setWaitingOn] = useState("staff");
@@ -2496,7 +2496,6 @@ export function AdminCabinet() {
           busy={busy}
           loading={casesLoading}
           onSearch={() => void loadCases()}
-          onPreview={setPreviewId}
           onOpen={(id) => void openCase(id)}
           onWriteMax={(id) => void openCase(id, { focusMaxReply: true })}
           onTake={(id) => void takeCase(id)}
@@ -2504,18 +2503,6 @@ export function AdminCabinet() {
           onRequestDocs={(id) => void requestDocsFor(id)}
           onMarkTest={(id, isTest) => void markTest(id, isTest)}
           onOpenFinance={(opts) => void loadFinance(opts)}
-          preview={previewId ? buildPreviewFromSummary(cases.find((c) => c.id === previewId) ?? {
-            id: previewId,
-            pipeline_status: "",
-            b2c_status: "",
-            client_name: null,
-            client_phone: null,
-            expert_user_id: null,
-            preferred_channel: "unset",
-            max_linked: false,
-            web_linked: false,
-          }) : null}
-          previewLoading={false}
         />
       )}
 

@@ -8,7 +8,7 @@ import {
 } from "@/lib/case-indicators";
 import { humanCaseStage, labelB2c, labelPipeline } from "@/lib/ui-labels";
 import { SALES_BOARD_COLUMNS, salesBoardColumn } from "@/lib/sales-board";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 export type RegistryCase = {
   id: string;
@@ -27,6 +27,7 @@ export type RegistryCase = {
   deadline_status?: string | null;
   is_test?: boolean;
   last_event?: string | null;
+  last_interaction_at?: string | null;
   silent_days?: number;
   finance_attention?: "awaiting_invoice" | "payable" | null;
   loss_reason?: string | null;
@@ -55,6 +56,122 @@ const QUEUES: Array<{ id: string; label: string }> = [
 ];
 
 const PAGE_SIZE = 40;
+
+type SortKey =
+  | "urgency"
+  | "client"
+  | "stage"
+  | "channels"
+  | "next_action"
+  | "deadline"
+  | "assignee"
+  | "last_contact";
+
+const URGENCY_RANK: Record<SlaTone, number> = {
+  overdue: 0,
+  soon: 1,
+  today: 2,
+  calm: 3,
+  ok: 4,
+  muted: 5,
+};
+
+function formatLastContact(value: string | null | undefined): string {
+  if (!value) return "—";
+  const dt = new Date(value);
+  if (Number.isNaN(dt.getTime())) return "—";
+  return dt.toLocaleString("ru-RU", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function compareCases(
+  a: RegistryCase,
+  b: RegistryCase,
+  key: SortKey,
+  dir: "asc" | "desc",
+): number {
+  const sign = dir === "asc" ? 1 : -1;
+  const clientLabel = (c: RegistryCase) =>
+    `${c.client_name ?? "Клиент"} ${caseCatalogLabel(c.id)}`.toLowerCase();
+  const ts = (v: string | null | undefined) => {
+    if (!v) return 0;
+    const n = Date.parse(v);
+    return Number.isNaN(n) ? 0 : n;
+  };
+  let cmp = 0;
+  switch (key) {
+    case "urgency":
+      cmp = URGENCY_RANK[rowTone(a)] - URGENCY_RANK[rowTone(b)];
+      break;
+    case "client":
+      cmp = clientLabel(a).localeCompare(clientLabel(b), "ru");
+      break;
+    case "stage":
+      cmp = humanCaseStage(a.pipeline_status, a.b2c_status).localeCompare(
+        humanCaseStage(b.pipeline_status, b.b2c_status),
+        "ru",
+      );
+      break;
+    case "channels":
+      cmp =
+        Number(b.max_linked) + Number(b.web_linked) - (Number(a.max_linked) + Number(a.web_linked));
+      break;
+    case "next_action":
+      cmp = (a.next_action || "").localeCompare(b.next_action || "", "ru");
+      break;
+    case "deadline":
+      cmp = ts(a.next_action_at) - ts(b.next_action_at);
+      break;
+    case "assignee":
+      cmp = (a.expert_user_id || "zzz").localeCompare(b.expert_user_id || "zzz");
+      break;
+    case "last_contact":
+      cmp = ts(a.last_interaction_at) - ts(b.last_interaction_at);
+      break;
+    default:
+      cmp = 0;
+  }
+  if (cmp === 0) cmp = a.id.localeCompare(b.id);
+  return cmp * sign;
+}
+
+function SortableTh({
+  label,
+  sortKey,
+  activeKey,
+  dir,
+  onSort,
+  filter,
+}: {
+  label: string;
+  sortKey: SortKey;
+  activeKey: SortKey;
+  dir: "asc" | "desc";
+  onSort: (k: SortKey) => void;
+  filter?: ReactNode;
+}) {
+  const active = activeKey === sortKey;
+  return (
+    <th scope="col">
+      <div className="registry-th">
+        <button
+          type="button"
+          className={`registry-th__sort ${active ? "active" : ""}`}
+          onClick={() => onSort(sortKey)}
+          aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}
+        >
+          {label}
+          {active ? (dir === "asc" ? " ▲" : " ▼") : ""}
+        </button>
+        {filter}
+      </div>
+    </th>
+  );
+}
 
 function caseCatalogLabel(caseId: string): string {
   const hex = String(caseId || "").replace(/-/g, "").slice(-5);
@@ -131,7 +248,6 @@ export function CasesRegistry({
   busy,
   loading,
   onSearch,
-  onPreview,
   onOpen,
   onWriteMax,
   onTake,
@@ -139,8 +255,6 @@ export function CasesRegistry({
   onRequestDocs,
   onMarkTest,
   onOpenFinance,
-  preview,
-  previewLoading,
 }: {
   cases: RegistryCase[];
   meUserId: string;
@@ -160,7 +274,6 @@ export function CasesRegistry({
   busy: boolean;
   loading: boolean;
   onSearch: () => void;
-  onPreview: (id: string) => void;
   onOpen: (id: string) => void;
   onWriteMax: (id: string) => void;
   onTake: (id: string) => void;
@@ -169,38 +282,24 @@ export function CasesRegistry({
   onMarkTest: (id: string, isTest: boolean) => void;
   /** Переход на вкладку Финансы (счета, не этап сделки). */
   onOpenFinance?: (opts?: { caseId?: string; queue?: string }) => void;
-  preview: {
-    id: string;
-    stage: string;
-    next_action?: string | null;
-    next_action_at?: string | null;
-    waiting_on?: string | null;
-    last_event?: string | null;
-    max_linked?: boolean;
-    consent?: boolean;
-    docs?: Array<{ label: string; done: boolean }>;
-    history?: Array<{ at: string; text: string }>;
-  } | null;
-  previewLoading: boolean;
 }) {
   const [page, setPage] = useState(0);
   const [menuId, setMenuId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"table" | "board">("table");
+  const [sortKey, setSortKey] = useState<SortKey>("last_contact");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+  const [colFilterStage, setColFilterStage] = useState("");
+  const [colFilterChannel, setColFilterChannel] = useState<"" | "max" | "web" | "both">("");
 
-  const counts = useMemo(() => {
-    const live = cases.filter((c) => !c.is_test);
-    const paymentRelated = (c: RegistryCase) =>
-      c.waiting_on === "payment" ||
-      c.finance_attention === "payable" ||
-      c.finance_attention === "awaiting_invoice";
-    return {
-      active: live.filter((c) => c.pipeline_status !== "completed" && c.b2c_status !== "closed").length,
-      reply: live.filter((c) => c.waiting_on === "staff").length,
-      overdue: live.filter((c) => c.deadline_status === "overdue").length,
-      docs: live.filter((c) => c.waiting_on === "client" || c.waiting_on === "archive").length,
-      payment: live.filter(paymentRelated).length,
-    };
-  }, [cases]);
+  const toggleSort = (key: SortKey) => {
+    setPage(0);
+    if (sortKey === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir(key === "client" || key === "stage" ? "asc" : "desc");
+    }
+  };
 
   function financeQueueFor(item: RegistryCase): string {
     if (item.finance_attention === "awaiting_invoice") return "awaiting_invoice";
@@ -208,7 +307,23 @@ export function CasesRegistry({
     return "all";
   }
 
-  const visible = cases.slice(0, (page + 1) * PAGE_SIZE);
+  const tableRows = useMemo(() => {
+    let rows = [...cases];
+    if (colFilterStage) {
+      rows = rows.filter((c) => c.pipeline_status === colFilterStage);
+    }
+    if (colFilterChannel === "max") {
+      rows = rows.filter((c) => c.max_linked);
+    } else if (colFilterChannel === "web") {
+      rows = rows.filter((c) => c.web_linked);
+    } else if (colFilterChannel === "both") {
+      rows = rows.filter((c) => c.max_linked && c.web_linked);
+    }
+    rows.sort((a, b) => compareCases(a, b, sortKey, sortDir));
+    return rows;
+  }, [cases, colFilterStage, colFilterChannel, sortKey, sortDir]);
+
+  const visible = tableRows.slice(0, (page + 1) * PAGE_SIZE);
 
   const boardColumns = useMemo(() => {
     const grouped: Record<string, RegistryCase[]> = {};
@@ -296,49 +411,7 @@ export function CasesRegistry({
         ))}
       </div>
 
-      <p className="registry-stats hint">
-        Активных: {counts.active} · Нужен ответ: {counts.reply} · Просрочено: {counts.overdue} · Ждём документы: {counts.docs}
-        {" · Оплата: "}{counts.payment}
-        {queue !== "test" ? " · Тестовые скрыты" : " · Показаны тестовые"}
-      </p>
-
-      {queue === "payment" ? (
-        <p className="hint registry-finance-hint">
-          Очередь «Ждём оплату» — дела с сигналом оплаты. Счета, просрочки, возвраты и «оплачено сегодня» ведутся на вкладке{" "}
-          {onOpenFinance ? (
-            <button type="button" className="linkish" onClick={() => onOpenFinance({ queue: "payable" })}>
-              Финансы
-            </button>
-          ) : (
-            "Финансы"
-          )}
-          {" "}— это не этапы сделки в реестре.
-        </p>
-      ) : null}
-
-      <p className="registry-legend" aria-label="Легенда срочности">
-        <span className="registry-legend__item">
-          <span className="prio-dot prio-dot--overdue" /> Просрочено
-        </span>
-        <span className="registry-legend__item">
-          <span className="prio-dot prio-dot--soon" /> Скоро
-        </span>
-        <span className="registry-legend__item">
-          <span className="prio-dot prio-dot--today" /> Сегодня
-        </span>
-        <span className="registry-legend__item">
-          <span className="prio-dot prio-dot--calm" /> Ждём снаружи
-        </span>
-        <span className="registry-legend__item">
-          <span className="prio-dot prio-dot--ok" /> В работе
-        </span>
-        <span className="registry-legend__item">
-          <span className="prio-dot prio-dot--muted" /> Пауза / тест
-        </span>
-        <span className="registry-legend__item">Полоска слева = срочность · бейджи = ситуация</span>
-      </p>
-
-      <div className="registry-layout">
+      <div className="registry-layout registry-layout--full">
         <div className="registry-main">
           {loading ? (
             <div className="skeleton-stack" aria-busy="true">
@@ -396,7 +469,7 @@ export function CasesRegistry({
                 </div>
               ))}
             </div>
-          ) : visible.length === 0 ? (
+          ) : tableRows.length === 0 ? (
             <p className="panel hint">В этой очереди дел нет. Смените фильтр или откройте «Тестовые».</p>
           ) : (
             <>
@@ -404,14 +477,99 @@ export function CasesRegistry({
                 <table className="queue-table registry-table">
                   <thead>
                     <tr>
-                      <th>!</th>
-                      <th>Клиент / дело</th>
-                      <th>Этап</th>
-                      <th>Каналы</th>
-                      <th>Следующий шаг</th>
-                      <th>Срок</th>
-                      <th>Ответственный</th>
-                      <th>Действия</th>
+                      <SortableTh
+                        label="Срочность"
+                        sortKey="urgency"
+                        activeKey={sortKey}
+                        dir={sortDir}
+                        onSort={toggleSort}
+                      />
+                      <SortableTh
+                        label="Клиент / дело"
+                        sortKey="client"
+                        activeKey={sortKey}
+                        dir={sortDir}
+                        onSort={toggleSort}
+                      />
+                      <SortableTh
+                        label="Этап"
+                        sortKey="stage"
+                        activeKey={sortKey}
+                        dir={sortDir}
+                        onSort={toggleSort}
+                        filter={
+                          <select
+                            className="registry-th__filter"
+                            value={colFilterStage}
+                            aria-label="Фильтр по этапу"
+                            onChange={(e) => {
+                              setPage(0);
+                              setColFilterStage(e.target.value);
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <option value="">Все</option>
+                            {pipelineOptions.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        }
+                      />
+                      <SortableTh
+                        label="Каналы"
+                        sortKey="channels"
+                        activeKey={sortKey}
+                        dir={sortDir}
+                        onSort={toggleSort}
+                        filter={
+                          <select
+                            className="registry-th__filter"
+                            value={colFilterChannel}
+                            aria-label="Фильтр по каналу"
+                            onChange={(e) => {
+                              setPage(0);
+                              setColFilterChannel(e.target.value as "" | "max" | "web" | "both");
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <option value="">Все</option>
+                            <option value="max">MAX</option>
+                            <option value="web">Сайт</option>
+                            <option value="both">MAX и сайт</option>
+                          </select>
+                        }
+                      />
+                      <SortableTh
+                        label="Следующий шаг"
+                        sortKey="next_action"
+                        activeKey={sortKey}
+                        dir={sortDir}
+                        onSort={toggleSort}
+                      />
+                      <SortableTh
+                        label="Срок"
+                        sortKey="deadline"
+                        activeKey={sortKey}
+                        dir={sortDir}
+                        onSort={toggleSort}
+                      />
+                      <SortableTh
+                        label="Последний контакт"
+                        sortKey="last_contact"
+                        activeKey={sortKey}
+                        dir={sortDir}
+                        onSort={toggleSort}
+                      />
+                      <SortableTh
+                        label="Ответственный"
+                        sortKey="assignee"
+                        activeKey={sortKey}
+                        dir={sortDir}
+                        onSort={toggleSort}
+                      />
+                      <th scope="col">Действия</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -423,7 +581,7 @@ export function CasesRegistry({
                       return (
                       <tr
                         key={item.id}
-                        className={`sla-stripe sla-stripe--${t} ${preview?.id === item.id ? "is-selected" : ""}`}
+                        className={`sla-stripe sla-stripe--${t}`}
                         onClick={() => onOpen(item.id)}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
@@ -479,6 +637,11 @@ export function CasesRegistry({
                           <span className={`deadline deadline--${item.deadline_status || "ok"}`}>
                             {formatRelative(item.next_action_at)}
                           </span>
+                        </td>
+                        <td className="registry-last-contact">
+                          <time dateTime={item.last_interaction_at ?? undefined}>
+                            {formatLastContact(item.last_interaction_at)}
+                          </time>
                         </td>
                         <td>
                           {item.expert_user_id === meUserId
@@ -595,6 +758,7 @@ export function CasesRegistry({
                     <p>{humanCaseStage(item.pipeline_status, item.b2c_status)}</p>
                     <p>Следующий шаг: {item.next_action || "Уточнить ситуацию"}</p>
                     <p>Срок: {formatRelative(item.next_action_at)}</p>
+                    <p>Последний контакт: {formatLastContact(item.last_interaction_at)}</p>
                     <p>
                       Ответственный:{" "}
                       {item.expert_user_id === meUserId
@@ -628,58 +792,14 @@ export function CasesRegistry({
                 })}
               </ul>
 
-              {visible.length < cases.length && (
+              {visible.length < tableRows.length && (
                 <button type="button" className="ghost" onClick={() => setPage((n) => n + 1)}>
-                  Показать ещё ({cases.length - visible.length})
+                  Показать ещё ({tableRows.length - visible.length})
                 </button>
               )}
             </>
           )}
         </div>
-
-        <aside className="registry-side panel">
-          {previewLoading && <p className="hint">Загружаем дело…</p>}
-          {!previewLoading && !preview && (
-            <p className="hint">Клик по строке открывает дело целиком. Здесь будет краткая карточка после выбора в списке (если откроете превью иначе).</p>
-          )}
-          {preview && (
-            <>
-              <h2>{caseCatalogLabel(preview.id)}</h2>
-              <p><strong>{preview.stage}</strong></p>
-              {preview.consent && <p className="badge on">Согласие получено</p>}
-              <p className="hint">{preview.last_event}</p>
-              <h3>Следующее действие</h3>
-              <p>{preview.next_action || "Уточнить ситуацию"}</p>
-              <p className="hint">{formatRelative(preview.next_action_at)}</p>
-              <div className="row-actions">
-                {preview.max_linked && (
-                  <button type="button" onClick={() => onWriteMax(preview.id)}>Написать в MAX</button>
-                )}
-                <button type="button" className="ghost" onClick={() => onOpen(preview.id)}>Открыть полностью</button>
-              </div>
-              {preview.docs && (
-                <>
-                  <h3>Документы</h3>
-                  <ul className="plain-list">
-                    {preview.docs.map((doc) => (
-                      <li key={doc.label}>{doc.done ? "✓" : "○"} {doc.label}</li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              {preview.history && preview.history.length > 0 && (
-                <>
-                  <h3>История</h3>
-                  <ul className="plain-list">
-                    {preview.history.slice(0, 5).map((row) => (
-                      <li key={row.at + row.text}>{row.at} — {row.text}</li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </>
-          )}
-        </aside>
       </div>
     </section>
   );
