@@ -714,9 +714,16 @@ header div { display: grid; gap: 3px; }
   cursor: pointer;
   text-align: left;
 }
-.registry-th__sort:hover,
-.registry-th__sort.active {
-  color: #0b4f8a;
+.registry-table .registry-th__sort:hover,
+.registry-table .registry-th__sort:focus-visible,
+.registry-table .registry-th__sort.active {
+  background: var(--brand-deep);
+  color: #fff;
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+.registry-th__static {
+  font-weight: 600;
 }
 .registry-th__filter {
   max-width: 100%;
@@ -887,14 +894,31 @@ button.badge--clickable:hover {
   font-weight: 600;
   white-space: nowrap;
 }
+.registry-actions-cell {
+  position: relative;
+  width: 3rem;
+  vertical-align: middle;
+}
+.registry-actions-trigger {
+  min-width: 2rem;
+  padding: 4px 8px;
+  font-size: 1.1rem;
+  line-height: 1;
+}
 .row-menu {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  min-width: 220px;
   display: grid;
   gap: 4px;
-  margin-top: 6px;
+  margin-top: 4px;
   padding: 8px;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 8px;
+  box-shadow: 0 6px 18px rgb(15 35 60 / 12%);
 }
 .registry-cards { display: none; list-style: none; padding: 0; gap: 10px; }
 .registry-card {
