@@ -26,7 +26,8 @@ def admin_case_max_reply_url(case_id: str | None) -> str | None:
     base = admin_case_url(case_id)
     if not base:
         return None
-    return f"{base}&focus=chat"
+    # Hash — запасной якорь на панель ответа в MAX (query иногда режется в превью).
+    return f"{base}&focus=chat#max-reply"
 
 
 def max_dialog_url(case_id: str | None = None) -> str | None:

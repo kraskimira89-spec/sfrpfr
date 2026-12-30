@@ -458,7 +458,16 @@ async function apiFetch<T>(path: string, token: string, init?: RequestInit): Pro
   return response.json() as Promise<T>;
 }
 
-export function AdminCabinet() {
+type AdminCabinetProps = {
+  /** Маршрут /c/{uuid} из уведомления ops — не полагаться только на sessionStorage. */
+  deepLinkCaseId?: string;
+  deepLinkFocusChat?: boolean;
+};
+
+export function AdminCabinet({
+  deepLinkCaseId,
+  deepLinkFocusChat = true,
+}: AdminCabinetProps = {}) {
   const supabase = useMemo(() => createStaffSupabaseClient(), []);
   const [session, setSession] = useState<Session | null>(null);
   const [maxReplyBody, setMaxReplyBody] = useState("");
@@ -698,12 +707,21 @@ export function AdminCabinet() {
 
   useEffect(() => {
     // Сохранить deep-link до логина (MAX часто открывает URL на экране входа).
-    captureAdminDeepLink();
-  }, []);
+    if (deepLinkCaseId) {
+      persistAdminDeepLink({
+        caseId: deepLinkCaseId,
+        focusChat: deepLinkFocusChat,
+      });
+    } else {
+      captureAdminDeepLink();
+    }
+  }, [deepLinkCaseId, deepLinkFocusChat]);
 
   useEffect(() => {
     if (!token || !me?.is_staff) return;
-    const link = captureAdminDeepLink();
+    const link = deepLinkCaseId
+      ? { caseId: deepLinkCaseId, focusChat: deepLinkFocusChat }
+      : captureAdminDeepLink();
     if (!link?.caseId) return;
     let cancelled = false;
     void (async () => {
@@ -714,11 +732,11 @@ export function AdminCabinet() {
       }
       if (cancelled) return;
       setView("cases");
-      let ok = await openCase(link.caseId, { focusMaxReply: true });
+      let ok = await openCase(link.caseId, { focusMaxReply: link.focusChat });
       if (!ok && !cancelled) {
         await new Promise((resolve) => window.setTimeout(resolve, 1500));
         if (!cancelled) {
-          ok = await openCase(link.caseId, { focusMaxReply: true });
+          ok = await openCase(link.caseId, { focusMaxReply: link.focusChat });
         }
       }
       if (cancelled) return;
@@ -734,7 +752,7 @@ export function AdminCabinet() {
     };
     // openCase замыкается на token/state — достаточно staff-сессии.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, me?.is_staff]);
+  }, [token, me?.is_staff, deepLinkCaseId, deepLinkFocusChat]);
 
   useEffect(() => {
     if (view !== "case" || !detail || !maxReplyFocus) return;
