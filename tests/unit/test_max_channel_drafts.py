@@ -7,7 +7,10 @@ from pathlib import Path
 
 from sfrfr.core.config import get_settings
 from sfrfr.integrations.max.channel_drafts import (
+    _TRUNC_SUFFIX,
     ChannelDraftStore,
+    _truncate_chars,
+    _truncate_utf8_bytes,
     edit_payload,
     format_review_message,
     get_draft_store,
@@ -40,6 +43,32 @@ class _SilentOps(MaxBotClient):
     def answer_callback(self, callback_id: str, **kwargs):  # noqa: ANN003
         self.answers.append({"callback_id": callback_id, **kwargs})
         return {"ok": True}
+
+
+def test_truncate_chars_respects_limit_when_suffix_would_overflow() -> None:
+    long = "x" * 20
+    suffix_len = len(_TRUNC_SUFFIX)
+    assert len(_truncate_chars(long, 1)) <= 1
+    assert _truncate_chars(long, 1) == "x"
+    assert len(_truncate_chars(long, suffix_len - 1)) <= suffix_len - 1
+    cut = _truncate_chars(long, 10)
+    assert len(cut) <= 10
+    assert cut.endswith(_TRUNC_SUFFIX)
+    assert _truncate_chars("short", 100) == "short"
+    assert _truncate_chars("x", 0) == ""
+
+
+def test_truncate_utf8_bytes_respects_limit_when_suffix_would_overflow() -> None:
+    long = "абв" * 50
+    reserve = len(_TRUNC_SUFFIX.encode("utf-8"))
+    assert len(_truncate_utf8_bytes(long, 1).encode("utf-8")) <= 1
+    cut = _truncate_utf8_bytes(long, 80)
+    assert len(cut.encode("utf-8")) <= 80
+    if len(long.encode("utf-8")) > 80:
+        assert cut.endswith(_TRUNC_SUFFIX)
+    if reserve >= 8:
+        bare = _truncate_utf8_bytes(long, 7)
+        assert len(bare.encode("utf-8")) <= 7
 
 
 def test_review_payload_within_max_limits_for_long_starter_post() -> None:

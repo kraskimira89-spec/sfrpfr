@@ -243,18 +243,26 @@ _TRUNC_SUFFIX = "\n…"
 
 def _truncate_chars(text: str, max_chars: int) -> str:
     body = text or ""
+    if max_chars <= 0:
+        return ""
     if len(body) <= max_chars:
         return body
     reserve = len(_TRUNC_SUFFIX)
-    return body[: max(max_chars - reserve, 0)] + _TRUNC_SUFFIX
+    if reserve >= max_chars:
+        return body[:max_chars]
+    return body[: max_chars - reserve] + _TRUNC_SUFFIX
 
 
 def _truncate_utf8_bytes(text: str, max_bytes: int) -> str:
     raw = (text or "").encode("utf-8")
+    if max_bytes <= 0:
+        return ""
     if len(raw) <= max_bytes:
         return text
     reserve = len(_TRUNC_SUFFIX.encode("utf-8"))
-    chunk = raw[: max(max_bytes - reserve, 0)]
+    if reserve >= max_bytes:
+        return raw[:max_bytes].decode("utf-8", errors="ignore")
+    chunk = raw[: max_bytes - reserve]
     return chunk.decode("utf-8", errors="ignore") + _TRUNC_SUFFIX
 
 
